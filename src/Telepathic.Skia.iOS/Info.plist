@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Telepathic Skia</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>This app needs your permission to fully manage events on your calendars. This includes reading, writing, modifying and deleting events.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>This app wants to access your calendars</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>This app needs your permission to write events to your calendars. This includes creating events, but not reading, modifying or deleting events.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>This app needs access to your camera to capture photos for creating tasks.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>This app needs access to your heart rate and step count to display health information on the sensors page.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>This app needs access to update your health data.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>This app needs your location to associate with your tasks and projects</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>This app needs your location to associate with your tasks and projects</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The Telepathic app wants to use your microphone to record audio.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>This app needs access to your photo library to select photos for creating tasks.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>This app needs your permission to recognize speech for voice-to-text transcription.</string>
+	<key>UIDeviceFamily</key>
+	<array>
+		<integer>1</integer>
+		<integer>2</integer>
+	</array>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UIRequiredDeviceCapabilities</key>
+	<array>
+		<string>arm64</string>
+	</array>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+</dict>
+</plist>

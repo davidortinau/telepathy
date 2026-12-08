@@ -7,7 +7,12 @@ using SkiaSharp.Views.Maui.Controls.Hosting;
 using Syncfusion.Maui.Toolkit.Hosting;
 using Telepathic.Data.UserMemory;
 using Telepathic.Tools;
-#if DEBUG
+#if SKIA
+using Microsoft.Maui.Platform.Skia.iOS;
+using Microsoft.Maui.Platform.Skia.SkiaSharpViews;
+using Telepathic.Skia;
+#endif
+#if DEBUG && !SKIA
 using Microsoft.Maui.DevFlow.Agent;
 #endif
 
@@ -19,12 +24,21 @@ public static class MauiProgram
 	{
 		var builder = MauiApp.CreateBuilder();
 		builder
+#if SKIA
+			.UseMauiAppSkiaIos(_ => new App())
+			.UseMauiCommunityToolkit()
+			.UseSkiaSharpSkia()
+#else
 			.UseMauiApp<App>()
 			.UseMauiCommunityToolkit()
 			.UseSkiaSharp()
+#endif
 			.ConfigureSyncfusionToolkit()
 			.ConfigureMauiHandlers(handlers =>
 			{
+#if SKIA
+				handlers.AddSyncfusionSkiaHandlers();
+#endif
 			})
 			.AddAudio(
 				playbackOptions =>
@@ -57,7 +71,9 @@ public static class MauiProgram
 			});
 
 #if DEBUG
+#if !SKIA
 		builder.AddMauiDevFlowAgent();
+#endif
 		builder.Logging.AddDebug();
 		builder.Services.AddLogging(configure => configure.AddDebug());
 #endif
