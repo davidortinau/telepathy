@@ -8,7 +8,11 @@ using Syncfusion.Maui.Toolkit.Hosting;
 using Telepathic.Data.UserMemory;
 using Telepathic.Tools;
 #if SKIA
+#if ANDROID
+using Microsoft.Maui.Platform.Skia.Android;
+#else
 using Microsoft.Maui.Platform.Skia.iOS;
+#endif
 using Microsoft.Maui.Platform.Skia.SkiaSharpViews;
 using Telepathic.Skia;
 #endif
@@ -25,7 +29,11 @@ public static class MauiProgram
 		Diagnostics.StartupTrace.Mark("CreateMauiApp");
 		var builder = MauiApp.CreateBuilder();
 		builder
-#if SKIA
+#if SKIA && ANDROID
+			.UseMauiAppSkiaAndroid(_ => new App())
+			.UseMauiCommunityToolkit()
+			.UseSkiaSharpSkia()
+#elif SKIA
 			.UseMauiAppSkiaIos(_ => new App())
 			.UseMauiCommunityToolkit()
 			.UseSkiaSharpSkia()

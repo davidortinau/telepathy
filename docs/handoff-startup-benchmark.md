@@ -8,7 +8,7 @@ Measure cold-start time on real devices for these builds, and compare them:
 
 1. .NET 10 native (baseline, commit `fcbee09`)
 2. .NET 11 native
-3. .NET 11 Skia (Shiny MAUI Skia, iOS only: `src/Telepathic.Skia.iOS`)
+3. .NET 11 Skia (Shiny MAUI Skia: `src/Telepathic.Skia.iOS` and `src/Telepathic.Skia.Android`)
 
 The target is a first frame at approximately 600 ms or less.
 
@@ -76,6 +76,7 @@ The local folder must contain these packages:
 | `Platform.Maui.Skia` 0.1.0-dev | Skia head | Build from source (below) |
 | `Platform.Maui.Skia.iOS` 0.1.0-dev | Skia head | Build from source (below) |
 | `Platform.Maui.Skia.SkiaSharp` 0.1.0-dev | Skia head | Build from source (below) |
+| `Platform.Maui.Skia.Android` 0.1.0-dev | Skia Android head | Build from source (below) |
 | `Microsoft.Maui.DevFlow.Agent` 0.26.1-dev | Debug builds only | Copy from the development Mac. Release builds (all benchmarks) do not need it. |
 
 To build the Shiny Skia packages:
@@ -83,7 +84,7 @@ To build the Shiny Skia packages:
 ```bash
 git clone https://github.com/shinyorg/mauiplatforms ~/work/mauiplatforms-skia
 cd ~/work/mauiplatforms-skia && git checkout 4eca507   # the commit that was tested
-for p in Platform.Maui.Skia Platform.Maui.Skia.iOS Platform.Maui.Skia.SkiaSharp; do
+for p in Platform.Maui.Skia Platform.Maui.Skia.iOS Platform.Maui.Skia.Android Platform.Maui.Skia.SkiaSharp; do
   dotnet restore src/$p --configfile <telepathy>/NuGet.Config
   dotnet build src/$p -c Release --no-restore   # writes artifacts/nuget/*.nupkg
 done
