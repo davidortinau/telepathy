@@ -74,6 +74,8 @@ scripts/startup-bench.sh --platform ios-sim|ios-device|android --app <.app or .a
 
 - The script installs the app, then does `--runs` cold launches plus one warm-up launch that it does not count.
 - Before each launch, it stops the app. It never uninstalls the app and never clears app data, so it is safe on a personal device.
+- On Android, it wakes the screen and dismisses the lock screen before each launch. With the screen off, Android does not draw the activity: `first-frame` takes ~9 s and `am start -W` gives no TotalTime. A device with a secure lock screen (PIN, pattern) must be unlocked by hand and must stay unlocked.
+- On an iOS device, the phone must be unlocked. If the app exits before the first frame, the script reports the signal and goes to the next run. Read the crash report on the device (`xcrun devicectl device info files --device <id> --domain-type systemCrashLogs`).
 - It writes `<out>/<label>.csv` and a log for each run in `<out>/logs/`, and prints the median, min, and max for each mark.
 - Use `--no-install` to measure an app that is already installed.
 
@@ -114,3 +116,45 @@ scripts/startup-bench.sh --platform android --device <serial> \
 | .NET 11 Skia, static + trimmed | 432 | 489 | 552 | 714 |
 
 The native build uses ~600 ms from `MainPage ctor` to first frame. The Skia build uses ~160 ms. That part of startup is the next target for the native build.
+
+## Results on devices (2026-12-08, 10 runs, median ms)
+
+Host: Xcode 27.2 (27B52), .NET SDK 11.0.100. All builds are Release with `-p:StartupTrace=true`.
+
+### iPhone (iPhone19,4, iOS 27.3 build 24C5058a, USB)
+
+| Build | Main | MauiApp built | MainPage ctor | First frame (min–max) |
+|---|---|---|---|---|
+| .NET 11 Skia | 43 | 93 | 126 | 231 (226–233) |
+| .NET 11 native | – | – | – | No first frame. The watchdog stops the app after 20 s. |
+| .NET 10 native | – | – | – | No first frame. The watchdog stops the app after 20 s. |
+
+The Skia build meets the 600 ms target. The two native builds do not start on this phone:
+
+- iOS stops them with `0x8BADF00D` (scene-create watchdog, 20 s). The main thread uses the CPU for all of that time in the first layout pass (`UIWindow makeKeyAndVisible` → `layoutBelowIfNeeded`). The crash reports show `UIScrollView` safe-area and content-inset updates (`setSafeAreaInsets:`, `_updateForChangedEdgesConvertingSafeAreaToContentInset...`) below the MAUI and Syncfusion `LayoutSubviews` callbacks. This looks like a layout loop.
+- It is not a .NET 11 regression: .NET 10 and .NET 11 stop in the same place.
+- It does not occur on an iPhone19,4 simulator with iOS 27.2 (default build, and static + trimmed build). Thus trimming is not the cause. The remaining differences are iOS 27.3 (a beta) and the state of the physical device.
+- The .NET 10 baseline (`fcbee09`) has no scene delegate. Built with Xcode 27.2, it stops at launch on iOS 27 with SIGTRAP in `_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`. To get past this, copy `Platforms/iOS/SceneDelegate.cs` and the `UIApplicationSceneManifest` entry of `Info.plist` from the .NET 11 branch into the worktree, and delete `obj/Release/net10.0-ios` before the build.
+
+Build notes for this phone:
+
+- A different team's `com.simplyprofound.telepathic` is installed on the phone, so the native builds used `-p:ApplicationId=com.simplyprofound.telepathic.bench` (.NET 11) and `...bench10` (.NET 10), with the same value for `--id`.
+- The builds were signed with a wildcard development profile. A wildcard profile cannot have the HealthKit entitlement, so the builds used `-p:CodesignEntitlements=<empty plist>`. Startup does not use HealthKit.
+
+### Android
+
+| Build | Device | MainApplication ctor | MauiApp built | MainPage ctor | First frame (min–max) | `am start -W` TotalTime |
+|---|---|---|---|---|---|---|
+| .NET 11 native (CoreCLR, ReadyToRun) | Galaxy S24 (SM-S921U1), Android 14 | 102 | 132 | 292 | 756 (750–772) | 764 |
+| .NET 10 native, Mono | Galaxy S24 | 86 | 134 | 286 | 1,069 (1,058–1,096) | 950 |
+| .NET 10 native, CoreCLR without ReadyToRun | Galaxy S24 | 156 | 246 | 652 | 1,694 (1,691–1,709) | 1,540 |
+| .NET 11 native (CoreCLR, ReadyToRun) | Pixel 8, Android 17 | 116 | 156 | 396 | 1,116 (1,045–1,148) | 1,122 |
+| .NET 10 native, Mono | Pixel 8 | 94 | 160 | 404 | 1,356 (1,310–1,425) | 1,295 |
+| .NET 10 native, CoreCLR without ReadyToRun | Pixel 8 | 192 | 310 | 864 | 2,178 (2,105–2,242) | 2,082 |
+
+- The .NET 10 baseline sets `UseMonoRuntime=false` for Android. With the .NET 11 SDK, that build fails in Crossgen (`Target OS 'android' is not supported`). There are two .NET 10 rows for this reason: `-p:UseMonoRuntime=true` (Mono with profiled AOT, the default runtime of .NET 10) and `-p:PublishReadyToRun=false` (CoreCLR as in the project file, but JIT only). Delete `obj/Release/net10.0-android` when you change between them.
+- .NET 11 is 18% faster than .NET 10 Mono on the Pixel 8 and 29% faster on the Galaxy S24. No Android build meets the 600 ms target.
+- On both phones, .NET 11 uses ~460 ms (Galaxy S24) to ~720 ms (Pixel 8) from `MainPage ctor` to the first frame. That is still the largest part.
+- The results repeat. A second pass (install, 10 runs) gave: .NET 10 Mono 1,066 and 1,072 ms (Galaxy S24), 1,364 and 1,358 ms (Pixel 8); .NET 11 774 ms (Galaxy S24), 1,138 ms (Pixel 8).
+- One set is not in the table: the first set on the Galaxy S24, immediately after the first install of the package and a wake from sleep, gave 1,218 ms for .NET 11. Do one set and discard it after the first install on a device.
+

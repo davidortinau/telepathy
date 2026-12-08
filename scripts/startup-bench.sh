@@ -76,7 +76,7 @@ fi
 
 # Launch once and write the app's [trace]/[bench] lines to $1. Prints the Android TotalTime (or nothing).
 launch() {
-	local log=$1 total="" waited=0 bg=""
+	local log=$1 total="" bg="" deadline=$((SECONDS + TIMEOUT_S))
 	: > "$log"
 	case "$PLATFORM" in
 		ios-sim)
@@ -89,12 +89,14 @@ launch() {
 			$ADB logcat -b main -c 2>/dev/null || true
 			total=$($ADB shell am start -W -n "$ACTIVITY" | tr -d '\r' | awk '/TotalTime/{print $2}') ;;
 	esac
-	while [ $waited -lt $((TIMEOUT_S * 10)) ]; do
+	while [ $SECONDS -lt $deadline ]; do
 		if [ "$PLATFORM" = "android" ]; then
 			$ADB logcat -d -s TelepathicBench:I | tr -d '\r' > "$log"
 		fi
 		grep -aq "\[bench\] startup-ms" "$log" && break
-		sleep 0.1; waited=$((waited + 1))
+		# devicectl prints this line when the app exits (crash or watchdog). Do not wait for the timeout.
+		grep -aq "^App terminated" "$log" && break
+		sleep 0.1
 	done
 	if [ -n "$bg" ]; then kill "$bg" 2>/dev/null || true; wait "$bg" 2>/dev/null || true; fi
 	echo "$total"
@@ -104,12 +106,22 @@ mark() { tr -d '\r' < "$1" | grep -a "\[trace\]" | grep -E "ms  $2\$" | head -1 
 
 echo "run,main_ms,mauiapp_built_ms,mainpage_ctor_ms,first_frame_ms,android_total_time_ms" > "$CSV"
 for i in $(seq 0 "$RUNS"); do
+	# With the screen off, Android does not draw the activity: first-frame takes seconds and TotalTime is empty.
+	# Wake the screen and dismiss the lock screen before the settle time. A wake key does not reset the screen
+	# timeout when the screen is on, so also send a Shift key: it does nothing in the UI but counts as user activity.
+	# This does not unlock a device that has a secure lock screen.
+	[ "$PLATFORM" = "android" ] && $ADB shell 'input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; input keyevent KEYCODE_SHIFT_LEFT' >/dev/null
 	stop_app; sleep 2
 	LOG="$OUT/logs/$LABEL-$i.log"
 	TOTAL=$(launch "$LOG")
 	MAIN=$(mark "$LOG" "Main"); [ -z "$MAIN" ] && MAIN=$(mark "$LOG" "MainApplication ctor")
 	BUILT=$(mark "$LOG" "MauiApp built"); CTOR=$(mark "$LOG" "MainPage ctor"); FF=$(mark "$LOG" "first-frame")
-	[ -z "$FF" ] && echo "run $i: no [bench] output in ${TIMEOUT_S}s. Was the app built with -p:StartupTrace=true? See $LOG"
+	if [ -z "$FF" ] && grep -aq "^App terminated" "$LOG"; then
+		echo "run $i: the app exited before the first frame ($(grep -a "^App terminated" "$LOG" | head -1)). See $LOG and the crash report on the device."
+	elif [ -z "$FF" ]; then
+		echo "run $i: no [bench] output in ${TIMEOUT_S}s. Was the app built with -p:StartupTrace=true? See $LOG"
+	fi
+	[ "$PLATFORM" = "android" ] && [ -z "$TOTAL" ] && echo "run $i: am start -W gave no TotalTime. Is the screen off or the device locked? This run is not valid."
 	# Run 0 is a warm-up after install and is not counted.
 	[ "$i" -gt 0 ] && echo "$i,$MAIN,$BUILT,$CTOR,$FF,$TOTAL" >> "$CSV"
 	printf "%s run %2d%s: main %5s ms  first frame %5s ms%s\n" "$LABEL" "$i" "$([ "$i" -eq 0 ] && echo ' (warm-up)')" "${MAIN:-NA}" "${FF:-NA}" "${TOTAL:+  am TotalTime $TOTAL ms}"
