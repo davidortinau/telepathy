@@ -69,6 +69,20 @@ public static class MauiProgram
 			})
 			.ConfigureMauiHandlers(handlers =>
 			{
+#if (IOS || MACCATALYST) && !SKIA
+				// Syncfusion controls hold ScrollViews of their own (the chart legend is one) and arrange them at the
+				// size they ask for. When such a ScrollView is partly inside a left or right safe area inset, MAUI's
+				// safe area handling makes it narrower by the inset. The narrower view is then outside the inset, so
+				// it gets its full width again, and so on without end: the first layout never completes and iOS stops
+				// the app at launch (scene-create watchdog, 0x8BADF00D). These ScrollViews are inside their control
+				// and do not need safe area handling.
+				Microsoft.Maui.Handlers.ScrollViewHandler.Mapper.AppendToMapping("SyncfusionInternalScrollView", (handler, view) =>
+				{
+					if (view is ScrollView scrollView
+						&& scrollView.Parent?.GetType().Assembly == typeof(Syncfusion.Maui.Toolkit.Charts.ChartBase).Assembly)
+						scrollView.SafeAreaEdges = SafeAreaEdges.None;
+				});
+#endif
 			});
 
 #if DEBUG
