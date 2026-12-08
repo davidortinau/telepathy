@@ -9,6 +9,16 @@
     Shell.FlyoutBehavior="Flyout"
     Title="Telepathic">
 
+    <Shell.Resources>
+        <!-- Assigned in code-behind: Syncfusion.Maui.Toolkit 1.0.12 throws if ItemsSource is set before the control has a Parent. -->
+        <x:Array x:Key="ThemeSegments" Type="{x:Type sf:SfSegmentItem}">
+            <sf:SfSegmentItem ImageSource="{StaticResource IconLight}"
+                    SelectedSegmentBackground="{toolkit:AppThemeResource Quaternary}"/>
+            <sf:SfSegmentItem ImageSource="{StaticResource IconDark}"
+                    SelectedSegmentBackground="{toolkit:AppThemeResource Tertiary}"/>
+        </x:Array>
+    </Shell.Resources>
+
     <ShellContent
         Title="Dashboard"
         Icon="{StaticResource IconDashboard}"
@@ -55,16 +65,7 @@
                     HorizontalOptions="Center"
                                    SelectionChanged="SfSegmentedControl_SelectionChanged"
                                    SegmentWidth="40"
-                    SegmentHeight="40">
-                <sf:SfSegmentedControl.ItemsSource>
-                    <x:Array Type="{x:Type sf:SfSegmentItem}">
-                        <sf:SfSegmentItem ImageSource="{StaticResource IconLight}"
-                                SelectedSegmentBackground="{toolkit:AppThemeResource Quaternary}"/>
-                        <sf:SfSegmentItem ImageSource="{StaticResource IconDark}"
-                                SelectedSegmentBackground="{toolkit:AppThemeResource Tertiary}"/>
-                    </x:Array>
-                </sf:SfSegmentedControl.ItemsSource>
-            </sf:SfSegmentedControl>
+                    SegmentHeight="40" />
         </Grid>
     </Shell.FlyoutFooter>
 

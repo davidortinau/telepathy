@@ -8,6 +8,7 @@ public partial class AppShell : Shell
 	public AppShell()
 	{
 		InitializeComponent();
+		ThemeSegmentedControl.ItemsSource = (System.Collections.IEnumerable)Resources["ThemeSegments"];
 		var currentTheme = Application.Current!.UserAppTheme;
 		ThemeSegmentedControl.SelectedIndex = currentTheme == AppTheme.Light ? 0 : 1;
 	}
