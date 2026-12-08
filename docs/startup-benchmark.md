@@ -2,6 +2,8 @@
 
 To continue this work on another machine, read `docs/handoff-startup-benchmark.md` first. It lists the prerequisites.
 
+For a summary of the device results with screenshots of each build, read [startup-benchmark-report.md](startup-benchmark-report.md).
+
 This procedure measures the cold-start time of Telepathic on the iOS simulator, an iOS device, or an Android device or emulator. Use it to compare .NET 11 native, .NET 11 Skia (Shiny MAUI Skia), and .NET 10 native.
 
 ## What the benchmark measures
