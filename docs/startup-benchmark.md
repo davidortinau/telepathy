@@ -52,9 +52,14 @@ Output:
 Commit `fcbee09` is the .NET 10 baseline. Create a worktree from it and cherry-pick the commit that adds `StartupTrace`. Then build with `-f net10.0-ios` or `-f net10.0-android`.
 
 ```bash
-git worktree add ../telepathic-net10 fcbee09
-cd ../telepathic-net10 && git cherry-pick <StartupTrace commit>
+git worktree add --detach ../telepathic-net10 fcbee09
+cd ../telepathic-net10 && git cherry-pick -n 17c26b7
+# The Skia head does not exist on .NET 10. Drop its conflicting files:
+git rm -q --cached src/Telepathic.Skia.iOS/Program.cs src/Telepathic.Skia.iOS/Telepathic.Skia.iOS.csproj
+rm -rf src/Telepathic.Skia.iOS
 ```
+
+The .NET 10 iOS SDK requires Xcode 26.0. If the Mac has a later Xcode, add `-p:ValidateXcodeVersion=false`.
 
 For Android, the script also records `am start -W` TotalTime, which does not need the trace.
 
@@ -99,6 +104,8 @@ scripts/startup-bench.sh --platform android --device <serial> \
 
 | Build | Main | MauiApp built | MainPage ctor | First frame |
 |---|---|---|---|---|
+| .NET 10 native, default sim Release | 587 | 622 | 705 | 1,332 |
+| .NET 10 native, trimmed | 597 | 634 | 725 | 1,394 |
 | .NET 11 native, default sim Release | 1,008 | 1,044 | 1,146 | 1,985 |
 | .NET 11 native, static + trimmed | 417 | 453 | 540 | 1,138 |
 | .NET 11 Skia, default sim Release | 753 | 815 | 879 | 1,037 |
