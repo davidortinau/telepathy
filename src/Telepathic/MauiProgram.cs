@@ -7,6 +7,9 @@ using SkiaSharp.Views.Maui.Controls.Hosting;
 using Syncfusion.Maui.Toolkit.Hosting;
 using Telepathic.Data.UserMemory;
 using Telepathic.Tools;
+#if DEBUG
+using Microsoft.Maui.DevFlow.Agent;
+#endif
 
 namespace Telepathic;
 
@@ -54,6 +57,7 @@ public static class MauiProgram
 			});
 
 #if DEBUG
+		builder.AddMauiDevFlowAgent();
 		builder.Logging.AddDebug();
 		builder.Services.AddLogging(configure => configure.AddDebug());
 #endif
