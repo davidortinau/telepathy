@@ -12,11 +12,20 @@ public partial class MainPage : ContentPage
 
 	public MainPage(MainPageModel model)
 	{
+		Diagnostics.StartupTrace.Mark("MainPage ctor");
 		InitializeComponent();
 		BindingContext = model;
 
 		// Initialize the action buttons to be hidden
 		SetupInitialButtonStates();
+#if STARTUP_TRACE
+		// The first sized layout plus one dispatcher pass approximates the first rendered frame.
+		SizeChanged += (s, e) =>
+		{
+			if (Width > 0)
+				Dispatcher.Dispatch(() => Diagnostics.StartupTrace.Dump());
+		};
+#endif
 	}
 
 	protected override void OnNavigatedFrom(NavigatedFromEventArgs args)

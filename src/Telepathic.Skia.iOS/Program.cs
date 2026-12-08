@@ -10,5 +10,9 @@ public class TelepathicSkiaApp : IosSkiaApplication
 
 public static class Program
 {
-	public static void Main(string[] args) => IosSkiaApplication.Run<TelepathicSkiaApp>(args);
+	public static void Main(string[] args)
+	{
+		Telepathic.Diagnostics.StartupTrace.Mark("Main");
+		IosSkiaApplication.Run<TelepathicSkiaApp>(args);
+	}
 }

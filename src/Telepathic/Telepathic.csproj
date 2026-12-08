@@ -57,6 +57,11 @@
 		<MauiXamlInflator>SourceGen</MauiXamlInflator>
 	</PropertyGroup>
 
+	<!-- Startup benchmark marks: build with -p:StartupTrace=true. See docs/startup-benchmark.md. -->
+	<PropertyGroup Condition="'$(StartupTrace)' == 'true'">
+		<DefineConstants>$(DefineConstants);STARTUP_TRACE</DefineConstants>
+	</PropertyGroup>
+
 	<!-- Enable XAML simplifications - results in red squiggles but works -->
 	<!-- <PropertyGroup>
 		<DefineConstants>$(DefineConstants);MauiAllowImplicitXmlnsDeclaration</DefineConstants>

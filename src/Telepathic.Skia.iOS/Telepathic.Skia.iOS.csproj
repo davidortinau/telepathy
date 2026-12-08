@@ -15,6 +15,7 @@
 		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
 		<DefineConstants>$(DefineConstants);SKIA</DefineConstants>
+		<DefineConstants Condition="'$(StartupTrace)' == 'true'">$(DefineConstants);STARTUP_TRACE</DefineConstants>
 		<NoWarn>$(NoWarn);XC0103</NoWarn>
 		<MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
 		<MauiXamlInflator>SourceGen</MauiXamlInflator>

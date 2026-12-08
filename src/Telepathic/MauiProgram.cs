@@ -22,6 +22,7 @@ public static class MauiProgram
 {
 	public static MauiApp CreateMauiApp()
 	{
+		Diagnostics.StartupTrace.Mark("CreateMauiApp");
 		var builder = MauiApp.CreateBuilder();
 		builder
 #if SKIA
@@ -126,6 +127,8 @@ public static class MauiProgram
 		builder.Services.AddTransientWithShellRoute<MyDataPage, MyDataPageModel>("mydata");
 		builder.Services.AddTransientWithShellRoute<DeviceSensorsPage, DeviceSensorsPageModel>("sensors");
 
-		return builder.Build();
+		var app = builder.Build();
+		Diagnostics.StartupTrace.Mark("MauiApp built");
+		return app;
 	}
 }
