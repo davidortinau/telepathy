@@ -245,3 +245,38 @@ All Android builds were measured again on 2026-12-09, because the 2026-12-08 num
 - The update did not change the Skia first frame on the iPhone in a way that these data can show: 0.1.0 gave 255 ms and 231 ms in two sets on 2026-12-08.
 - The time from `MainPage ctor` to the first frame is 104 ms for Skia and ~410 ms for the native builds.
 - With 0.2.0, the Skia build draws below the system rail on the right edge of this phone, as the native builds do. With 0.1.0, it kept all content inside the safe area.
+
+## Syncfusion in the Skia heads
+
+The Skia backend uses the portable build of `Syncfusion.Maui.Toolkit` (`SkiaPortablePackage`). That build has no handlers, no text, and no touch. The Skia heads supply them:
+
+| Part | Where | What it does |
+|---|---|---|
+| Handlers | `src/Telepathic.Skia.iOS/SyncfusionSkiaHandlers.cs` (the Android head links the same file) | Draw `IDrawableLayout` and `IDrawableView` controls on the Skia canvas, and redraw for 1.5 s after a change |
+| Touch | `SfTouch` in the same file | Gives the pointer events of the Skia node to the control's `ITouchListener` and `ITapGestureListener`, and to the Syncfusion controls above it |
+| Text | `PortableText` and `PortableTextMeasurer` in the same file | Measure and draw text with SkiaSharp and the fonts of the backend |
+| Entry points | `src/Telepathic.Skia.SyncfusionHooks` | A small library with the methods that the Syncfusion stubs call |
+| Build step | `src/Telepathic.Skia.Syncfusion.targets` and `tools/SyncfusionSkiaPatch` | Makes a copy of the portable Syncfusion assembly in `obj/.../syncfusion-skia/`. In the copy, three stubs that throw `NotImplementedException` call the entry points. The head compiles against the copy and puts it in the app. |
+
+The three stubs are `TextMeasurer.CreateTextMeasurer()` and the two `CanvasExtensions.DrawText` overloads in `Syncfusion.Maui.Toolkit.Graphics.Internals`. The tool changes a method only if its body is such a stub, and it stops the build if it does not find all three. If you change the Syncfusion version and the build stops there, examine the stubs of the new version.
+
+The build step needs the `Mono.Cecil` package (0.11.6) from the package source.
+
+In a checkout that has build output from before this change, delete `src/Telepathic.Skia.iOS/obj/Release/net11.0-ios/ios-arm64` one time. Without that, the device build stops in the linker (`MT2430`, `MT2362`), because the set of assemblies changed.
+
+To remove all of this: delete the `Import` of `Telepathic.Skia.Syncfusion.targets` from the two heads, the two projects, and the code below "Portable stubs" in `SyncfusionSkiaHandlers.cs`.
+
+## Screen tour for visual checks
+
+A build with `-p:ScreenTour=true` reads the environment variable `TP_STEPS` at launch and puts the app in a known state (theme, page, flyout, scroll position, and touches in the Skia builds). Use it to take the same screenshots of the native and Skia builds on a device or a simulator. The steps and an example are in [skia-backend-report.md](skia-backend-report.md), "How to reproduce". The code is `src/Telepathic/Diagnostics/ScreenTour.cs`. It is not in builds without the property.
+
+## Changes after the measurements (2026-12-09)
+
+The numbers and screenshots in this file and in [startup-benchmark-report.md](startup-benchmark-report.md) are from before these changes. Startup was not measured again.
+
+- The app follows the system theme at launch. Before, it always selected the dark theme.
+- All pages keep their content between the left and right safe area insets (`SafeAreaEdges="Container,None"`). On the test iPhone, nothing is below the rail now, in the native and the Skia builds.
+- The flyout background, the icons, and the tag labels use the correct colors after a theme change.
+- The flyout header has a fixed height of 240, and the native iOS build shows it (a workaround in `AppShell.xaml.cs`).
+- The Skia heads: Syncfusion text and touch (above), the app palette as `SkiaTheme` tokens, and two workarounds for the backend (keyboard theme, flyout icons). [skia-backend-report.md](skia-backend-report.md) lists what the backend must correct to remove them.
+

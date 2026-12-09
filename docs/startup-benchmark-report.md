@@ -4,6 +4,8 @@ Date: 2026-12-09 (first version: 2026-12-08). Branch: `davidortinau-net11-skia-m
 
 This report compares the cold-start time and the look of three builds of Telepathic on three phones. The procedure, the full tables, and the build steps are in [startup-benchmark.md](startup-benchmark.md).
 
+> **After this report (2026-12-09):** the app was changed. It now follows the system theme, keeps its content out of the side rail on all pages, and has more fixes for the Skia build. The screenshots below are from before those changes. See "Changes after the measurements" in [startup-benchmark.md](startup-benchmark.md) and the findings for the Skia backend in [skia-backend-report.md](skia-backend-report.md).
+
 ## Changes in this version
 
 - **The Shiny Skia packages are updated** from 0.1.0-dev (commit `4eca507`) to 0.2.0-dev (commit `ac77a6f`, tag `skia-v0.2.0-beta`). The update has fixes for the visual differences and the Android startup cost that the first version of this report showed.
