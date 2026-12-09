@@ -12,7 +12,7 @@
         x:DataType="models:Tag">
         
         <Label Text="{Binding Title}" x:Name="TitleLabel"
-            TextColor="{toolkit:AppThemeResource Background}" 
+            TextColor="{Binding DisplayTextColor}" 
             FontSize="14" 
             VerticalOptions="Center"
             VerticalTextAlignment="Center"/>

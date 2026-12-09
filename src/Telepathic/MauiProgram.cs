@@ -27,6 +27,9 @@ public static class MauiProgram
 	public static MauiApp CreateMauiApp()
 	{
 		Diagnostics.StartupTrace.Mark("CreateMauiApp");
+#if SKIA
+		Skia.SkiaAppTheme.Apply();
+#endif
 		var builder = MauiApp.CreateBuilder();
 		builder
 #if SKIA && ANDROID

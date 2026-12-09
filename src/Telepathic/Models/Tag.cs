@@ -27,6 +27,19 @@ public class Tag
 		}
 	}
 
+	/// <summary>A text color that can be read on <see cref="DisplayColor"/>: dark on a light tag, light on a dark tag.</summary>
+	[JsonIgnore]
+	public Color DisplayTextColor
+	{
+		get
+		{
+			var color = DisplayColor;
+			static double Linear(float channel) => channel <= 0.04045 ? channel / 12.92 : Math.Pow((channel + 0.055) / 1.055, 2.4);
+			var luminance = 0.2126 * Linear(color.Red) + 0.7152 * Linear(color.Green) + 0.0722 * Linear(color.Blue);
+			return luminance > 0.5 ? Microsoft.Maui.Graphics.Color.FromArgb("#1E1E1E") : Colors.White;
+		}
+	}
+
 	[JsonIgnore]
 	public Color DisplayDarkColor
 	{

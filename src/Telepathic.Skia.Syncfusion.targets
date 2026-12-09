@@ -1,0 +1,57 @@
+<Project>
+	<!--
+	  Syncfusion.Maui.Toolkit in a Skia head. Import this file in the head's project file.
+
+	  The Skia backend uses the portable build of the package (SkiaPortablePackage). In that build, the methods that
+	  measure and draw text are stubs that throw. This file:
+	  - adds a reference to Telepathic.Skia.SyncfusionHooks, which has the entry points for the stubs;
+	  - makes a copy of the portable assembly in which the stubs call those entry points (tools/SyncfusionSkiaPatch),
+	    and uses the copy for compile and for the app.
+	  The head sets the entry points in SyncfusionSkiaHandlers.cs.
+
+	  Remove this file, the two projects, and the code under "Portable stubs" in SyncfusionSkiaHandlers.cs when a
+	  Syncfusion build or a Skia backend adapter has text and touch for the Skia backend.
+	-->
+	<PropertyGroup>
+		<_SyncfusionSkiaPatchProject>$(MSBuildThisFileDirectory)..\tools\SyncfusionSkiaPatch\SyncfusionSkiaPatch.csproj</_SyncfusionSkiaPatchProject>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="$(MSBuildThisFileDirectory)Telepathic.Skia.SyncfusionHooks\Telepathic.Skia.SyncfusionHooks.csproj" />
+		<!-- For restore and build order only. The target below runs the tool. -->
+		<ProjectReference Include="$(_SyncfusionSkiaPatchProject)" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" SetTargetFramework="TargetFramework=net11.0" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained" />
+	</ItemGroup>
+
+	<Target Name="_TelepathicPatchSyncfusionForSkia" AfterTargets="ResolvePackageAssets" DependsOnTargets="_SkiaUsePortablePackageAssets">
+		<ItemGroup>
+			<_SyncfusionSkiaRuntime Include="@(RuntimeCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'Syncfusion.Maui.Toolkit.dll'" />
+			<_SyncfusionSkiaCompile Include="@(ResolvedCompileFileDefinitions)" Condition="'%(Filename)%(Extension)' == 'Syncfusion.Maui.Toolkit.dll'" />
+		</ItemGroup>
+		<PropertyGroup>
+			<!-- Set here, not at the top: IntermediateOutputPath has no value when a project file imports this file. -->
+			<_SyncfusionSkiaPatchedAssembly>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'syncfusion-skia', 'Syncfusion.Maui.Toolkit.dll'))</_SyncfusionSkiaPatchedAssembly>
+			<_SyncfusionSkiaSource>@(_SyncfusionSkiaRuntime)</_SyncfusionSkiaSource>
+			<_SyncfusionSkiaDotnet>$(DOTNET_HOST_PATH)</_SyncfusionSkiaDotnet>
+			<_SyncfusionSkiaDotnet Condition="'$(_SyncfusionSkiaDotnet)' == ''">dotnet</_SyncfusionSkiaDotnet>
+		</PropertyGroup>
+		<Error Condition="'$(_SyncfusionSkiaSource)' == '' Or $(_SyncfusionSkiaSource.Contains(';'))"
+		       Text="Telepathic.Skia.Syncfusion.targets: expected one Syncfusion.Maui.Toolkit.dll in the runtime assets, found '$(_SyncfusionSkiaSource)'." />
+
+		<MSBuild Projects="$(_SyncfusionSkiaPatchProject)" Targets="Build" Properties="Configuration=Release;TargetFramework=net11.0"
+		         RemoveProperties="RuntimeIdentifier;RuntimeIdentifiers;SelfContained;PublishReadyToRun;OutputPath;OutDir;IntermediateOutputPath">
+			<Output TaskParameter="TargetOutputs" PropertyName="_SyncfusionSkiaPatchTool" />
+		</MSBuild>
+
+		<WriteLinesToFile File="$(_SyncfusionSkiaPatchedAssembly).references.txt" Lines="@(ResolvedCompileFileDefinitions)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+		<Exec Command="&quot;$(_SyncfusionSkiaDotnet)&quot; &quot;$(_SyncfusionSkiaPatchTool)&quot; &quot;$(_SyncfusionSkiaSource)&quot; &quot;$(_SyncfusionSkiaPatchedAssembly)&quot; &quot;$(_SyncfusionSkiaPatchedAssembly).references.txt&quot;"
+		      Condition="!Exists('$(_SyncfusionSkiaPatchedAssembly)') Or $([System.IO.File]::GetLastWriteTimeUtc('$(_SyncfusionSkiaPatchedAssembly)').Ticks) &lt; $([System.IO.File]::GetLastWriteTimeUtc('$(_SyncfusionSkiaPatchTool)').Ticks)" />
+
+		<ItemGroup>
+			<RuntimeCopyLocalItems Remove="@(_SyncfusionSkiaRuntime)" />
+			<RuntimeCopyLocalItems Include="@(_SyncfusionSkiaRuntime->'$(_SyncfusionSkiaPatchedAssembly)')" />
+			<ResolvedCompileFileDefinitions Remove="@(_SyncfusionSkiaCompile)" />
+			<ResolvedCompileFileDefinitions Include="@(_SyncfusionSkiaCompile->'$(_SyncfusionSkiaPatchedAssembly)')" />
+			<FileWrites Include="$(_SyncfusionSkiaPatchedAssembly);$(_SyncfusionSkiaPatchedAssembly).references.txt" />
+		</ItemGroup>
+	</Target>
+</Project>

@@ -7,6 +7,7 @@
              x:DataType="pageModels:ManageMetaPageModel"
              x:Class="Telepathic.Pages.ManageMetaPage"
              x:Name="ThisPage"
+             SafeAreaEdges="Container,None"
              Title="Categories and Tags">
 
 

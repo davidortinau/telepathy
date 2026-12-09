@@ -48,7 +48,7 @@
                                           CommandParameter="{Binding .}"/>
                 </Border.GestureRecognizers>
                 <Label Text="{Binding Title}"
-                       TextColor="{toolkit:AppThemeResource Background}"
+                       TextColor="{Binding DisplayTextColor}"
                        FontSize="{OnIdiom 16,Desktop=18}"
                        VerticalOptions="Center"
                        VerticalTextAlignment="Center"/>
@@ -80,7 +80,8 @@
             IconImageSource="{StaticResource IconDelete}"/>
     </ContentPage.ToolbarItems>
 
-    <Grid SafeAreaEdges="None">
+    <!-- Horizontal: inside the safe area (a side inset, or landscape). Vertical: edge to edge. -->
+    <Grid SafeAreaEdges="Container,None">
         <ScrollView x:Name="ScrollView">
             <ScrollView.Behaviors>
                 <aloha:ScrollViewScrollBehavior x:Name="ScrollBehavior"/>

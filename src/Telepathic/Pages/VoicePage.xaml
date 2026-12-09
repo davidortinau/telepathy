@@ -9,6 +9,7 @@
              xmlns:controls="clr-namespace:Telepathic.Pages.Controls"
              x:Class="Telepathic.Pages.VoicePage"
              x:DataType="pageModels:VoicePageModel"
+             SafeAreaEdges="Container,None"
              Title="Voice">
 
 

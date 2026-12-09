@@ -6,19 +6,308 @@ using Microsoft.Maui.Platform.Skia.Handlers;
 using SkiaSharp;
 using Syncfusion.Maui.Toolkit;
 using Syncfusion.Maui.Toolkit.Graphics.Internals;
+using Syncfusion.Maui.Toolkit.Internals;
+using Telepathic.Skia.SyncfusionHooks;
+using ITextElement = Syncfusion.Maui.Toolkit.Graphics.Internals.ITextElement;
+using SfPointerEventArgs = Syncfusion.Maui.Toolkit.Internals.PointerEventArgs;
 
 namespace Telepathic.Skia;
 
 // The portable Syncfusion toolkit build ships handlers that throw. These draw Syncfusion's IDrawable
 // content with the Skia backend instead. SfView reaches its handler only through `as SfViewHandler`,
 // so these handlers resync children on layout and redraw on property changes by themselves.
+//
+// The portable build also has no text and no touch:
+// - Its methods that measure and draw text are stubs that throw. The build changes them to call
+//   Telepathic.Skia.SyncfusionHooks (src/Telepathic.Skia.Syncfusion.targets), and PortableText below does the work.
+// - Its TouchDetector gets no events. The handlers give the pointer events of their Skia node to the control
+//   (SfTouch below).
 public static class SyncfusionSkiaHandlers
 {
 	public static IMauiHandlersCollection AddSyncfusionSkiaHandlers(this IMauiHandlersCollection handlers)
 	{
+		PortableHooks.TextMeasurerFactory = static () => new PortableTextMeasurer();
+		PortableHooks.DrawTextAtPoint = PortableText.Draw;
+		PortableHooks.DrawTextInRect = PortableText.Draw;
 		handlers.AddHandler(typeof(IDrawableLayout), typeof(SfDrawableLayoutSkiaHandler));
 		handlers.AddHandler(typeof(IDrawableView), typeof(SfDrawableViewSkiaHandler));
+
+		// A text field in an SfTextInputLayout has the outline of the layout. The drawn text box of the backend has
+		// its own frame, which the native text field does not have: without this, there are two outlines.
+		// (The drawn picker field has no such switch. See docs/skia-backend-report.md.)
+		Microsoft.Maui.Platform.Skia.Handlers.EntryHandler.Mapper.AppendToMapping("SfTextInputLayoutContent", static (handler, entry) => HideFrameInTextInputLayout(handler.PlatformView, entry));
+		Microsoft.Maui.Platform.Skia.Handlers.EditorHandler.Mapper.AppendToMapping("SfTextInputLayoutContent", static (handler, editor) => HideFrameInTextInputLayout(handler.PlatformView, editor));
 		return handlers;
+	}
+
+	static void HideFrameInTextInputLayout(object? platformView, object view)
+	{
+		if (platformView is not SkiaTextBoxView box)
+			return;
+		for (var parent = (view as Element)?.Parent; parent is not null; parent = parent.Parent)
+			if (parent is Syncfusion.Maui.Toolkit.TextInputLayout.SfTextInputLayout)
+			{
+				box.ShowFrame = false;
+				return;
+			}
+	}
+
+	static readonly HashSet<string> s_reported = new();
+
+	/// <summary>Writes a failed Draw to the console one time for each control type and exception type, not on each frame.</summary>
+	internal static void ReportDrawFailure(object drawable, Exception exception)
+	{
+		var key = drawable.GetType().Name + ":" + exception.GetType().Name;
+		lock (s_reported)
+			if (!s_reported.Add(key))
+				return;
+		Console.WriteLine($"[sf-skia] {drawable.GetType().Name}.Draw failed (reported one time): {exception}");
+	}
+}
+
+// ── Portable stubs: text ─────────────────────────────────────────────────────────────────────────────────────────
+
+/// <summary>Text for the Syncfusion controls, with the fonts of the Skia backend.</summary>
+static class PortableText
+{
+	const double DefaultFontSize = 14;
+
+	public static SKFont Font(string? family, double size, FontAttributes attributes)
+	{
+		var typeface = SkiaFonts.Resolve(string.IsNullOrEmpty(family) ? null : family, attributes.HasFlag(FontAttributes.Bold) ? 700 : 400, attributes.HasFlag(FontAttributes.Italic));
+		return new SKFont(typeface, (float)(size > 0 && !double.IsNaN(size) ? size : DefaultFontSize)) { Subpixel = true };
+	}
+
+	public static SKFont Font(ITextElement element)
+		=> Font(string.IsNullOrEmpty(element.FontFamily) ? element.Font.Family : element.FontFamily, element.FontSize, element.FontAttributes);
+
+	public static float LineHeight(SKFont font)
+	{
+		var metrics = font.Metrics;
+		return metrics.Descent - metrics.Ascent + metrics.Leading;
+	}
+
+	/// <summary>Lines of the text that are not wider than <paramref name="width"/> (breaks at spaces; a long word stays on one line).</summary>
+	public static List<string> Wrap(string text, SKFont font, double width)
+	{
+		var lines = new List<string>();
+		foreach (var paragraph in text.Split('\n'))
+		{
+			if (double.IsInfinity(width) || width <= 0 || font.MeasureText(paragraph) <= width)
+			{
+				lines.Add(paragraph);
+				continue;
+			}
+			var line = "";
+			foreach (var word in paragraph.Split(' '))
+			{
+				var candidate = line.Length == 0 ? word : line + " " + word;
+				if (line.Length > 0 && font.MeasureText(candidate) > width)
+				{
+					lines.Add(line);
+					line = word;
+				}
+				else
+				{
+					line = candidate;
+				}
+			}
+			lines.Add(line);
+		}
+		return lines;
+	}
+
+	public static Size Measure(string? text, SKFont font, double width = double.PositiveInfinity)
+	{
+		if (string.IsNullOrEmpty(text))
+			return new Size(0, LineHeight(font));
+		var lines = Wrap(text, font, width);
+		var widest = 0f;
+		foreach (var line in lines)
+			widest = Math.Max(widest, font.MeasureText(line));
+		return new Size(Math.Ceiling(widest), Math.Ceiling(lines.Count * LineHeight(font)));
+	}
+
+	/// <summary>The platform builds of Syncfusion draw the text with its top left corner at (x, y).</summary>
+	public static void Draw(ICanvas canvas, string value, float x, float y, ITextElement element)
+	{
+		if (string.IsNullOrEmpty(value) || SkCanvas(canvas) is not { } target)
+			return;
+		using var font = Font(element);
+		using var paint = Paint(element);
+		var top = y;
+		foreach (var line in Wrap(value, font, double.PositiveInfinity))
+		{
+			target.DrawText(line, x, top - font.Metrics.Ascent, SKTextAlign.Left, font, paint);
+			top += LineHeight(font);
+		}
+	}
+
+	public static void Draw(ICanvas canvas, string value, Rect rect, HorizontalAlignment horizontal, VerticalAlignment vertical, ITextElement element)
+	{
+		if (string.IsNullOrEmpty(value) || SkCanvas(canvas) is not { } target)
+			return;
+		using var font = Font(element);
+		using var paint = Paint(element);
+		var lines = Wrap(value, font, rect.Width);
+		var lineHeight = LineHeight(font);
+		var height = lines.Count * lineHeight;
+		var top = vertical switch
+		{
+			VerticalAlignment.Center => rect.Y + (rect.Height - height) / 2,
+			VerticalAlignment.Bottom => rect.Bottom - height,
+			_ => rect.Y,
+		};
+		foreach (var line in lines)
+		{
+			var width = font.MeasureText(line);
+			var left = horizontal switch
+			{
+				HorizontalAlignment.Center => rect.X + (rect.Width - width) / 2,
+				HorizontalAlignment.Right => rect.Right - width,
+				_ => rect.X,
+			};
+			target.DrawText(line, (float)left, (float)top - font.Metrics.Ascent, SKTextAlign.Left, font, paint);
+			top += lineHeight;
+		}
+	}
+
+	static SKCanvas? SkCanvas(ICanvas canvas) => (canvas as Microsoft.Maui.Graphics.Skia.SkiaCanvas)?.Canvas;
+
+	static SKPaint Paint(ITextElement element)
+	{
+		var color = element.TextColor ?? Colors.Black;
+		return new SKPaint
+		{
+			IsAntialias = true,
+			Color = new SKColor((byte)(color.Red * 255), (byte)(color.Green * 255), (byte)(color.Blue * 255), (byte)(color.Alpha * 255)),
+		};
+	}
+}
+
+sealed class PortableTextMeasurer : ITextMeasurer
+{
+	public Size MeasureText(string text, float textSize, FontAttributes attributes = FontAttributes.None, string? fontFamily = null)
+	{
+		using var font = PortableText.Font(fontFamily, textSize, attributes);
+		return PortableText.Measure(text, font);
+	}
+
+	public Size MeasureText(string text, ITextElement textElement)
+	{
+		using var font = PortableText.Font(textElement);
+		return PortableText.Measure(text, font);
+	}
+
+	public Size MeasureText(string text, double width, ITextElement textElement)
+	{
+		using var font = PortableText.Font(textElement);
+		return PortableText.Measure(text, font, width);
+	}
+}
+
+// ── Portable stubs: touch ────────────────────────────────────────────────────────────────────────────────────────
+
+/// <summary>
+/// Gives the pointer events of a Skia node to the Syncfusion control that the node draws, and to the Syncfusion
+/// controls above it: the touch listener of each gets each event, and the tap listener of each gets a press and a
+/// release at one place. (On the platforms, each of these controls has its own recognizers, and all of them see a
+/// touch in the innermost one. In the Skia backend, only the node that handles the press gets the release.)
+/// </summary>
+sealed class SfTouch(SkiaView node, Func<object?> control, Action redraw)
+{
+	const double TapSlop = 10;
+	Point? _pressedAt;
+
+	public void Attach()
+	{
+		// A plain container node is not a target of the hit test. A control that listens for touch must be one.
+		if (control() is ITouchListener or ITapGestureListener)
+			node.HandlesInput = true;
+		// A scroll view above the control can take a drag that starts on it. The control then gets Cancelled.
+		node.YieldsDragToAncestors = true;
+		node.PointerPressed += OnPressed;
+		node.PointerMoved += OnMoved;
+		node.PointerReleased += OnReleased;
+		node.PointerCanceled += OnCanceled;
+	}
+
+	public void Detach()
+	{
+		node.PointerPressed -= OnPressed;
+		node.PointerMoved -= OnMoved;
+		node.PointerReleased -= OnReleased;
+		node.PointerCanceled -= OnCanceled;
+	}
+
+	void OnPressed(object? sender, SkiaPointerEventArgs e)
+	{
+		if (e.Handled)
+			return;
+		_pressedAt = e.GetPosition(node);
+		Send(e, PointerActions.Pressed);
+		// The release goes only to the node that handled the press.
+		if (Targets().Any())
+			e.Handled = true;
+	}
+
+	void OnMoved(object? sender, SkiaPointerEventArgs e) => Send(e, PointerActions.Moved);
+
+	void OnReleased(object? sender, SkiaPointerEventArgs e)
+	{
+		var position = e.GetPosition(node);
+		Send(e, PointerActions.Released);
+		if (_pressedAt is { } start && start.Distance(position) <= TapSlop)
+		{
+			foreach (var (target, targetNode) in Targets().ToList())
+			{
+				if (target is not ITapGestureListener tap)
+					continue;
+				try
+				{
+					tap.OnTap(new TapEventArgs(e.GetPosition(targetNode), 1));
+				}
+				catch (Exception ex)
+				{
+					Console.WriteLine($"[sf-skia] {tap.GetType().Name}.OnTap failed: {ex}");
+				}
+			}
+		}
+		_pressedAt = null;
+	}
+
+	void OnCanceled(object? sender, SkiaPointerEventArgs e)
+	{
+		_pressedAt = null;
+		Send(e, PointerActions.Cancelled);
+	}
+
+	/// <summary>The control of this node, then the Syncfusion controls of the nodes above it, innermost first.</summary>
+	IEnumerable<(object Control, SkiaView Node)> Targets()
+	{
+		if (control() is { } own and (ITouchListener or ITapGestureListener))
+			yield return (own, node);
+		for (var parent = node.Parent; parent is not null; parent = parent.Parent)
+			if (parent is SfDrawableLayoutNode or SfDrawableViewNode && parent.VirtualView is { } view and (ITouchListener or ITapGestureListener))
+				yield return (view, parent);
+	}
+
+	void Send(SkiaPointerEventArgs e, PointerActions action)
+	{
+		redraw();
+		foreach (var (target, targetNode) in Targets().ToList())
+		{
+			if (target is not ITouchListener listener)
+				continue;
+			try
+			{
+				listener.OnTouch(new SfPointerEventArgs(e.PointerId, action, e.GetPosition(targetNode)));
+			}
+			catch (Exception ex)
+			{
+				Console.WriteLine($"[sf-skia] {listener.GetType().Name}.OnTouch failed: {ex}");
+			}
+		}
 	}
 }
 
@@ -139,7 +428,7 @@ sealed class SfDrawableLayoutNode : SkiaLayoutView
 		}
 		catch (Exception ex)
 		{
-			Console.WriteLine($"[sf-skia] {Layout.GetType().Name}.Draw failed: {ex}");
+			SyncfusionSkiaHandlers.ReportDrawFailure(Layout, ex);
 		}
 		finally
 		{
@@ -186,6 +475,7 @@ sealed class RedrawWindow(SkiaView view)
 public sealed class SfDrawableLayoutSkiaHandler : LayoutHandler
 {
 	RedrawWindow? _redraw;
+	SfTouch? _touch;
 
 	protected override SkiaLayoutView CreatePlatformView() => new SfDrawableLayoutNode();
 
@@ -195,6 +485,8 @@ public sealed class SfDrawableLayoutSkiaHandler : LayoutHandler
 		((SfDrawableLayoutNode)platformView).Layout = VirtualView as IDrawableLayout;
 		_redraw = new RedrawWindow(platformView);
 		platformView.PreviewPointerPressed += OnPointer;
+		_touch = new SfTouch(platformView, () => VirtualView, () => _redraw?.Kick());
+		_touch.Attach();
 		if (VirtualView is INotifyPropertyChanged npc)
 			npc.PropertyChanged += OnPropertyChanged;
 	}
@@ -204,6 +496,8 @@ public sealed class SfDrawableLayoutSkiaHandler : LayoutHandler
 		if (VirtualView is INotifyPropertyChanged npc)
 			npc.PropertyChanged -= OnPropertyChanged;
 		platformView.PreviewPointerPressed -= OnPointer;
+		_touch?.Detach();
+		_touch = null;
 		((SfDrawableLayoutNode)platformView).Layout = null;
 		base.DisconnectHandler(platformView);
 	}
@@ -235,9 +529,24 @@ public sealed class SfDrawableLayoutSkiaHandler : LayoutHandler
 			same = ReferenceEquals(VirtualView[i].Handler?.PlatformView, nodes[i]);
 		if (same)
 			return;
-		PlatformView.Clear();
+
+		// A node that leaves the tree loses the focus and its pointer capture, so the nodes that stay are not removed:
+		// a text field in an SfTextInputLayout must keep the focus when the layout changes its children.
+		var wanted = new List<SkiaView>(count);
 		for (var i = 0; i < count; i++)
-			PlatformView.Add(ToPlatform(VirtualView[i]));
+			wanted.Add(ToPlatform(VirtualView[i]));
+		for (var i = nodes.Count - 1; i >= 0; i--)
+			if (!wanted.Contains(nodes[i]))
+				PlatformView.RemoveAt(i);
+		for (var i = 0; i < wanted.Count; i++)
+		{
+			if (i < nodes.Count && ReferenceEquals(nodes[i], wanted[i]))
+				continue;
+			for (var j = nodes.Count - 1; j > i; j--)
+				if (ReferenceEquals(nodes[j], wanted[i]))
+					PlatformView.RemoveAt(j);
+			PlatformView.Insert(i, wanted[i]);
+		}
 	}
 }
 
@@ -259,7 +568,7 @@ sealed class SfDrawableViewNode : SkiaView
 		}
 		catch (Exception ex)
 		{
-			Console.WriteLine($"[sf-skia] {Drawable.GetType().Name}.Draw failed: {ex}");
+			SyncfusionSkiaHandlers.ReportDrawFailure(Drawable, ex);
 		}
 		finally
 		{
@@ -276,6 +585,7 @@ public sealed class SfDrawableViewSkiaHandler : SkiaViewHandler<IDrawableView, S
 	}
 
 	RedrawWindow? _redraw;
+	SfTouch? _touch;
 
 	protected override SkiaView CreatePlatformView() => new SfDrawableViewNode();
 
@@ -284,6 +594,8 @@ public sealed class SfDrawableViewSkiaHandler : SkiaViewHandler<IDrawableView, S
 		base.ConnectHandler(platformView);
 		((SfDrawableViewNode)platformView).Drawable = VirtualView;
 		_redraw = new RedrawWindow(platformView);
+		_touch = new SfTouch(platformView, () => VirtualView, () => _redraw?.Kick());
+		_touch.Attach();
 		if (VirtualView is INotifyPropertyChanged npc)
 			npc.PropertyChanged += OnPropertyChanged;
 	}
@@ -292,6 +604,8 @@ public sealed class SfDrawableViewSkiaHandler : SkiaViewHandler<IDrawableView, S
 	{
 		if (VirtualView is INotifyPropertyChanged npc)
 			npc.PropertyChanged -= OnPropertyChanged;
+		_touch?.Detach();
+		_touch = null;
 		((SfDrawableViewNode)platformView).Drawable = null;
 		base.DisconnectHandler(platformView);
 	}

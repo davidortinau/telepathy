@@ -18,7 +18,8 @@
             EventName="Appearing"
             Command="{Binding AppearingCommand}"/>
     </ContentPage.Behaviors>
-    <Grid SafeAreaEdges="None">
+    <!-- Horizontal: inside the safe area (a side inset, or landscape). Vertical: edge to edge. -->
+    <Grid SafeAreaEdges="Container,None">
         <ScrollView>
             <VerticalStackLayout
                 BindableLayout.ItemsSource="{Binding Projects}"

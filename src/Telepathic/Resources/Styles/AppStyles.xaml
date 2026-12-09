@@ -7,6 +7,7 @@
         xmlns:pullToRefresh="clr-namespace:Syncfusion.Maui.Toolkit.PullToRefresh;assembly=Syncfusion.Maui.Toolkit"
         xmlns:sf="clr-namespace:Syncfusion.Maui.Toolkit.TextInputLayout;assembly=Syncfusion.Maui.Toolkit"
         xmlns:controls="clr-namespace:Telepathic.Pages.Controls"
+        xmlns:utilities="clr-namespace:Telepathic.Utilities"
         xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
         <x:Double x:Key="sizeNone">0</x:Double>
@@ -55,31 +56,31 @@
         <FontImageSource x:Key="IconDashboard"
                          Glyph="{x:Static f:FluentUI.diagram_24_regular}"
                          FontFamily="{x:Static f:FluentUI.FontFamily}"
-                         Color="{toolkit:AppThemeResource OnBackground}"
+                         utilities:ThemedIcon.Color="{StaticResource OnBackground}"
                          Size="{StaticResource IconSize}"/>
 
         <FontImageSource x:Key="IconProjects"
                          Glyph="{x:Static f:FluentUI.list_24_regular}"
                          FontFamily="{x:Static f:FluentUI.FontFamily}"
-                         Color="{toolkit:AppThemeResource OnBackground}"
+                         utilities:ThemedIcon.Color="{StaticResource OnBackground}"
                          Size="{StaticResource IconSize}"/>
 
         <FontImageSource x:Key="IconMeta"
                          Glyph="{x:Static f:FluentUI.info_24_regular}"
                          FontFamily="{x:Static f:FluentUI.FontFamily}"
-                         Color="{toolkit:AppThemeResource OnBackground}"
+                         utilities:ThemedIcon.Color="{StaticResource OnBackground}"
                          Size="{StaticResource IconSize}"/>
 
         <FontImageSource x:Key="IconSettings"
                          Glyph="{x:Static f:FluentUI.settings_24_regular}"
                          FontFamily="{x:Static f:FluentUI.FontFamily}"
-                         Color="{toolkit:AppThemeResource OnBackground}"
+                         utilities:ThemedIcon.Color="{StaticResource OnBackground}"
                          Size="{StaticResource IconSize}"/>
 
         <FontImageSource x:Key="IconRibbon"
                          Glyph="{x:Static f:FluentUI.ribbon_20_regular}"
                          FontFamily="{x:Static f:FluentUI.FontFamily}"
-                         Color="{toolkit:AppThemeResource OnBackground}"
+                         utilities:ThemedIcon.Color="{StaticResource OnBackground}"
                          Size="{StaticResource IconSize}"/>
 
         <FontImageSource x:Key="IconAdd"
@@ -91,25 +92,25 @@
         <FontImageSource x:Key="IconDelete"
                          Glyph="{x:Static f:FluentUI.delete_32_regular}"
                          FontFamily="{x:Static f:FluentUI.FontFamily}"
-                         Color="{toolkit:AppThemeResource OnBackground}"
+                         utilities:ThemedIcon.Color="{StaticResource OnBackground}"
                          Size="{StaticResource IconSize}"/>
 
         <FontImageSource x:Key="IconClean"
                          Glyph="{x:Static f:FluentUI.broom_32_regular}"
                          FontFamily="{x:Static f:FluentUI.FontFamily}"
-                         Color="{toolkit:AppThemeResource OnBackground}"
+                         utilities:ThemedIcon.Color="{StaticResource OnBackground}"
                          Size="{StaticResource size240}"/>
 
         <FontImageSource x:Key="IconLight"
                          Glyph="{x:Static f:FluentUI.weather_sunny_28_regular}"
                          FontFamily="{x:Static f:FluentUI.FontFamily}"
-                         Color="{toolkit:AppThemeResource OnBackground}"
+                         utilities:ThemedIcon.Color="{StaticResource OnBackground}"
                          Size="{StaticResource size240}"/>
 
         <FontImageSource x:Key="IconDark"
                          Glyph="{x:Static f:FluentUI.weather_moon_28_regular}"
                          FontFamily="{x:Static f:FluentUI.FontFamily}"
-                         Color="{toolkit:AppThemeResource OnBackground}"
+                         utilities:ThemedIcon.Color="{StaticResource OnBackground}"
                          Size="{StaticResource size240}"/>
 
         <toolkit:AppThemeObject x:Key="IconMicrophone"
@@ -139,37 +140,37 @@
         <FontImageSource x:Key="IconInsights"
                          Glyph="{x:Static f:FluentUI.lightbulb_24_regular}"
                          FontFamily="{x:Static f:FluentUI.FontFamily}"
-                         Color="{toolkit:AppThemeResource Surface3}"
+                         utilities:ThemedIcon.Color="{StaticResource Surface3}"
                          Size="{StaticResource IconSize}"/>
 
         <FontImageSource x:Key="IconAssist"
                          Glyph="{x:Static f:FluentUI.wand_24_regular}"
                          FontFamily="{x:Static f:FluentUI.FontFamily}"
-                         Color="{toolkit:AppThemeResource Surface3}"
+                         utilities:ThemedIcon.Color="{StaticResource Surface3}"
                          Size="{StaticResource IconSize}"/>
         <FontImageSource x:Key="IconAssistBright"
                          Glyph="{x:Static f:FluentUI.wand_24_regular}"
                          FontFamily="{x:Static f:FluentUI.FontFamily}"
-                         Color="{toolkit:AppThemeResource OnBackground}"
+                         utilities:ThemedIcon.Color="{StaticResource OnBackground}"
                          Size="{StaticResource IconSize}"/>
 
         <FontImageSource x:Key="IconPhotos"
                          Glyph="{x:Static f:FluentUI.image_stack_20_regular}"
                          FontFamily="{x:Static f:FluentUI.FontFamily}"
-                         Color="{toolkit:AppThemeResource OnBackground}"
+                         utilities:ThemedIcon.Color="{StaticResource OnBackground}"
                          Size="{StaticResource IconSize}"/>
 
         <FontImageSource x:Key="IconCaretRight"
                          FontFamily="{x:Static f:FluentUI.FontFamily}"
                          Glyph="{x:Static f:FluentUI.caret_right_24_regular}"
                          Size="24"
-                         Color="{DynamicResource OnBackground}"/>
+                         utilities:ThemedIcon.Color="{StaticResource OnBackground}"/>
 
         <FontImageSource x:Key="IconCaretDown"
                          FontFamily="{x:Static f:FluentUI.FontFamily}"
                          Glyph="{x:Static f:FluentUI.caret_down_24_regular}"
                          Size="24"
-                         Color="{DynamicResource OnBackground}"/>
+                         utilities:ThemedIcon.Color="{StaticResource OnBackground}"/>
 
         <Style TargetType="Page"
                ApplyToDerivedTypes="True">
@@ -201,8 +202,7 @@
                         Value="{toolkit:AppThemeResource OnBackground}"/>
                 <Setter Property="Shell.TabBarUnselectedColor"
                         Value="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource Gray200}}"/>
-                <Setter Property="Shell.FlyoutBackground"
-                        Value="{toolkit:AppThemeResource Surface0}"/>
+                <!-- Shell.FlyoutBackgroundColor is set in AppShell.xaml.cs: here it kept the color of the theme at launch. -->
         </Style>
 
         <Style TargetType="Label"

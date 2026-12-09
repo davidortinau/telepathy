@@ -40,7 +40,8 @@
         </HorizontalStackLayout>
     </Shell.TitleView>
 
-    <Grid SafeAreaEdges="None">
+    <!-- Horizontal: inside the safe area (a side inset, or landscape). Vertical: edge to edge. -->
+    <Grid SafeAreaEdges="Container,None">
         <ScrollView>
             <VerticalStackLayout Spacing="{StaticResource LayoutSpacing}"
                                  Padding="{StaticResource LayoutPadding}">

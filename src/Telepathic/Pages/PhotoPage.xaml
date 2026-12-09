@@ -10,6 +10,7 @@
              x:Class="Telepathic.Pages.PhotoPage"
              x:DataType="pageModels:PhotoPageModel"
              x:Name="ThisPage"
+             SafeAreaEdges="Container,None"
              Title="Photo Analysis">
 
     <ContentPage.Behaviors>

@@ -8,6 +8,7 @@
              x:Class="Telepathic.Pages.MyDataPage"
              x:DataType="pageModels:MyDataPageModel"
              x:Name="MyDataPageRef"
+             SafeAreaEdges="Container,None"
              Title="My Data">
 
     <ContentPage.Behaviors>

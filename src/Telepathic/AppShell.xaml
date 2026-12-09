@@ -49,11 +49,14 @@
         Route="memory-debug"/>
 
     <Shell.FlyoutHeader>
+        <!-- The image has the Primary color as its background, so the Grid can be wider than the image. -->
         <Grid HorizontalOptions="Fill"
-                VerticalOptions="Start">
-            <Image Source="{AppThemeBinding Light=flyoutheader.png, Dark=flyoutheader.png}"
-                   VerticalOptions="Start"
-                   HorizontalOptions="Fill"
+                VerticalOptions="Start"
+                HeightRequest="240"
+                BackgroundColor="{toolkit:AppThemeResource Primary}">
+            <Image Source="flyoutheader.png"
+                   VerticalOptions="Fill"
+                   HorizontalOptions="Center"
                    Aspect="AspectFit"/>
         </Grid>
     </Shell.FlyoutHeader>

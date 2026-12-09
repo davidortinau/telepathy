@@ -6,6 +6,7 @@
              x:Class="Telepathic.Pages.DeviceSensorsPage"
              x:DataType="pageModels:DeviceSensorsPageModel"
              x:Name="DeviceSensorsPageRef"
+             SafeAreaEdges="Container,None"
              Title="Device Sensors">
 
        <ContentPage.Behaviors>

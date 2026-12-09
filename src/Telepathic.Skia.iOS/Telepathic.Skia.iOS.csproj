@@ -16,6 +16,7 @@
 		<ApplicationVersion>1</ApplicationVersion>
 		<DefineConstants>$(DefineConstants);SKIA</DefineConstants>
 		<DefineConstants Condition="'$(StartupTrace)' == 'true'">$(DefineConstants);STARTUP_TRACE</DefineConstants>
+		<DefineConstants Condition="'$(ScreenTour)' == 'true'">$(DefineConstants);SCREEN_TOUR</DefineConstants>
 		<NoWarn>$(NoWarn);XC0103</NoWarn>
 		<MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
 		<MauiXamlInflator>SourceGen</MauiXamlInflator>
@@ -79,5 +80,8 @@
 		<SkiaPortablePackage Include="Syncfusion.Maui.Toolkit" />
 		<SkiaPortablePackage Include="AlohaKit.Animations" />
 	</ItemGroup>
+
+	<!-- Text and touch for Syncfusion.Maui.Toolkit, whose portable build has stubs. -->
+	<Import Project="..\Telepathic.Skia.Syncfusion.targets" />
 
 </Project>
