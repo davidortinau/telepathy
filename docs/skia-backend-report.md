@@ -9,6 +9,7 @@ This report lists the items that the library must investigate, correct, or decid
 | Library | `Platform.Maui.Skia`, `.iOS`, `.SkiaSharp` 0.2.0-dev, built from commit `ac77a6f` (tag `skia-v0.2.0-beta`) |
 | App | Telepathic, branch `davidortinau-net11-skia-migration`, .NET MAUI 11.0.10, heads `src/Telepathic` (native) and `src/Telepathic.Skia.iOS` |
 | Devices | iPhone (iPhone19,4), iOS 27.3. iPhone Duo simulator, iOS 27.2. The results are the same on the two. |
+| State of the app | The findings are from the app before its fixes. The workarounds in the summary are in commit `6b20199` and later, and they were checked on the iPhone. |
 | Important property of this iPhone | In portrait, the status items are in a rail on the right edge. The safe area has a right inset of 84 pt (window 466 × 678 pt). |
 
 In all pictures with two screens, the native build is on the left and the Skia build is on the right.
@@ -41,7 +42,7 @@ The app was started in the light theme, the flyout was opened, and the theme con
 
 Expected: the row draws the icon again when the `ImageSource` raises its change event (`FontImageSource` properties `Color`, `Glyph`, `Size`, `FontFamily`).
 
-Workaround in the app: a new `FontImageSource` object for each `ShellContent.Icon` on a theme change (`AppShell.ApplyTheme`, `#if SKIA`).
+Workaround in the app: a new `FontImageSource` object for each `ShellContent.Icon` on a theme change (`AppShell.ApplyTheme`, `#if SKIA`). With it, the icons have the correct color on the iPhone and on a Pixel 8.
 
 ## 2. The system keyboard does not follow `Application.UserAppTheme`
 
@@ -57,7 +58,7 @@ The system is in light mode and the app selected the dark theme (`UserAppTheme =
 
 Expected: the host sets `OverrideUserInterfaceStyle` on its window (or `keyboardAppearance` on its text input object) from `SkiaTheme.UserTheme`. If you set the window style, `IosSkiaPlatform` then reads the overridden style as the system theme. That has no effect while `UserTheme` is set, but examine the change back to `Unspecified`.
 
-Workaround in the app: `SkiaWorkarounds.OnThemeChanged` in `src/Telepathic/Skia/SkiaAppTheme.cs` sets the style on all windows.
+Workaround in the app: `SkiaWorkarounds.OnThemeChanged` in `src/Telepathic/Skia/SkiaAppTheme.cs` sets the style on all windows. With it, the keyboard is dark in the dark app theme on the iPhone.
 
 ## 3. A vertical `ScrollView` with default `SafeAreaEdges` is inset by a side band
 
@@ -143,6 +144,7 @@ What the app had to learn about input to make touch work, which the documentatio
 - Only the node that handles the press gets the release. A handler must set `Handled` on `PointerPressed` to get `PointerReleased`.
 - After that, the nodes above do not get the press. Syncfusion has controls in controls (`SfEffectsView` in `SegmentItemView` in `SfSegmentedControl`), and on the platforms each one has its own recognizers that all see the touch. The app's handler gives the events to the Syncfusion controls above it by itself.
 - `YieldsDragToAncestors` must be set, or a list cannot be scrolled with a drag that starts on such a control.
+- A node that is removed and added again loses the focus and its pointer capture. The app's handler first made its list of child nodes again when Syncfusion changed the children of an `SfTextInputLayout`, and a text field in it lost the focus less than 300 ms after a touch. A handler must keep the nodes that stay.
 
 Workaround in the app: see "Syncfusion in the Skia heads" in [startup-benchmark.md](startup-benchmark.md). With it, `SfTextInputLayout` draws its outline and hint, and the theme control and `SfExpander` react to touch.
 
