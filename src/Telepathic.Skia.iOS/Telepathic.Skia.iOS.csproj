@@ -47,9 +47,14 @@
 		<BundleResource Include="$(_TelepathicDir)Resources\Raw\**\*" Link="Resources\%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 
+	<!-- As in the native head: the splash screen is the launch screen (so Info.plist has no UILaunchScreen). -->
 	<ItemGroup>
-		<PackageReference Include="Platform.Maui.Skia.iOS" Version="0.1.0-dev" />
-		<PackageReference Include="Platform.Maui.Skia.SkiaSharp" Version="0.1.0-dev" />
+		<MauiSplashScreen Include="$(_TelepathicDir)Resources\Splash\splash.svg" Color="#F04B25" BaseSize="384,384" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Platform.Maui.Skia.iOS" Version="0.2.0-dev" />
+		<PackageReference Include="Platform.Maui.Skia.SkiaSharp" Version="0.2.0-dev" />
 
 		<PackageReference Include="AlohaKit.Animations" Version="1.1.0" />
 		<PackageReference Include="Azure.AI.OpenAI" Version="2.1.0" />

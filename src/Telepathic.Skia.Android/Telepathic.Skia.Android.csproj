@@ -50,9 +50,16 @@
 		<AndroidAsset Include="$(_TelepathicDir)Resources\Raw\**\*" Link="Assets\%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 
+	<!-- As in the native head: the splash screen (MainActivity's theme is Maui.SplashTheme) and the theme colors.
+	     The backend draws the strip behind the status bar in colorPrimaryDark. -->
 	<ItemGroup>
-		<PackageReference Include="Platform.Maui.Skia.Android" Version="0.1.0-dev" />
-		<PackageReference Include="Platform.Maui.Skia.SkiaSharp" Version="0.1.0-dev" />
+		<MauiSplashScreen Include="$(_TelepathicDir)Resources\Splash\splash.svg" Color="#F04B25" BaseSize="384,384" />
+		<AndroidResource Include="$(_TelepathicDir)Platforms\Android\Resources\values\colors.xml" Link="Resources\values\colors.xml" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Platform.Maui.Skia.Android" Version="0.2.0-dev" />
+		<PackageReference Include="Platform.Maui.Skia.SkiaSharp" Version="0.2.0-dev" />
 
 		<PackageReference Include="AlohaKit.Animations" Version="1.1.0" />
 		<PackageReference Include="Azure.AI.OpenAI" Version="2.1.0" />

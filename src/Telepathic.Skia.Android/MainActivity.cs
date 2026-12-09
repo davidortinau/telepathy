@@ -6,7 +6,7 @@ using Microsoft.Maui.Platform.Skia.Android;
 namespace Telepathic;
 
 [Activity(Label = "Telepathic Skia", MainLauncher = true, Exported = true,
-	Theme = "@android:style/Theme.DeviceDefault.NoActionBar", ConfigurationChanges = HandledConfigurationChanges)]
+	Theme = "@style/Maui.SplashTheme", ConfigurationChanges = HandledConfigurationChanges)]
 public class MainActivity : SkiaActivity
 {
 	protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();

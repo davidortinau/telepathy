@@ -73,22 +73,22 @@ The local folder must contain these packages:
 
 | Package | Needed by | How to get it |
 |---|---|---|
-| `Platform.Maui.Skia` 0.1.0-dev | Skia head | Build from source (below) |
-| `Platform.Maui.Skia.iOS` 0.1.0-dev | Skia head | Build from source (below) |
-| `Platform.Maui.Skia.SkiaSharp` 0.1.0-dev | Skia head | Build from source (below) |
-| `Platform.Maui.Skia.Android` 0.1.0-dev | Skia Android head | Build from source (below) |
+| `Platform.Maui.Skia` 0.2.0-dev | Skia head | Build from source (below) |
+| `Platform.Maui.Skia.iOS` 0.2.0-dev | Skia head | Build from source (below) |
+| `Platform.Maui.Skia.SkiaSharp` 0.2.0-dev | Skia head | Build from source (below) |
+| `Platform.Maui.Skia.Android` 0.2.0-dev | Skia Android head | Build from source (below) |
 | `Microsoft.Maui.DevFlow.Agent` 0.26.1-dev | Debug builds only | Copy from the development Mac. Release builds (all benchmarks) do not need it. |
 
 To build the Shiny Skia packages:
 
 ```bash
 git clone https://github.com/shinyorg/mauiplatforms ~/work/mauiplatforms-skia
-cd ~/work/mauiplatforms-skia && git checkout 4eca507   # the commit that was tested
+cd ~/work/mauiplatforms-skia && git checkout ac77a6f   # the commit that was tested (tag skia-v0.2.0-beta)
 for p in Platform.Maui.Skia Platform.Maui.Skia.iOS Platform.Maui.Skia.Android Platform.Maui.Skia.SkiaSharp; do
   dotnet restore src/$p --configfile <telepathy>/NuGet.Config
   dotnet build src/$p -c Release --no-restore   # writes artifacts/nuget/*.nupkg
 done
-cp artifacts/nuget/Platform.Maui.Skia*.0.1.0-dev.nupkg /Users/davidortinau/work/LocalNuGets/
+cp artifacts/nuget/Platform.Maui.Skia*.0.2.0-dev.nupkg /Users/davidortinau/work/LocalNuGets/
 ```
 
 If you rebuild the packages with the same version, clear the cache first: `rm -rf ~/.nuget/packages/platform.maui.skia*`.
