@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- Telepathic drawn by the Shiny MAUI Graphics backend (https://shinylib.net/mauiplatforms/).
+	     The common part of the drawn heads is in ../Telepathic.Drawn/Head.props. -->
+	<PropertyGroup>
+		<TargetFramework>net11.0-android</TargetFramework>
+		<TelepathicBackend>Mg</TelepathicBackend>
+		<ApplicationId>com.simplyprofound.telepathic.graphics</ApplicationId>
+		<ApplicationTitle>Telepathic Graphics</ApplicationTitle>
+	</PropertyGroup>
+
+	<Import Project="..\Telepathic.Drawn\Head.props" />
+
+</Project>

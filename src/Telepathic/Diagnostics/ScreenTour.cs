@@ -13,7 +13,7 @@ namespace Telepathic.Diagnostics;
 /// <item><c>go://projects</c>: Shell navigation to the route after "go:".</item>
 /// <item><c>flyout:1</c> or <c>flyout:0</c>: opens or closes the flyout.</item>
 /// <item><c>scroll:400</c>: scrolls the first ScrollView of the current page to that offset.</item>
-/// <item><c>tap:120,300</c>: a touch at that point (in points). Skia builds only.</item>
+/// <item><c>tap:120,300</c>: a touch at that point (in points). Drawn builds only (Skia, Impeller, Maui.Graphics).</item>
 /// </list>
 /// </summary>
 public static class ScreenTour
@@ -83,7 +83,7 @@ public static class ScreenTour
 							Console.WriteLine($"[tour] header image source={image.Source} frame={image.Frame} loading={image.IsLoading} handler={image.Handler?.GetType().Name}");
 				}
 				break;
-#if IOS && !SKIA
+#if IOS && !DRAWN
 			case "hdr":
 				if (shell.FlyoutHeader is View hv)
 				{
@@ -116,10 +116,10 @@ public static class ScreenTour
 					Console.WriteLine("[tour] scroll: no ScrollView");
 				break;
 			case "tap":
-#if SKIA
+#if DRAWN
 				var parts = arg.Split(',');
 				var point = new Point(double.Parse(parts[0]), double.Parse(parts[1]));
-				if (Application.Current!.Windows.FirstOrDefault()?.Handler?.PlatformView is Microsoft.Maui.Platform.Skia.SkiaRoot root)
+				if (Application.Current!.Windows.FirstOrDefault()?.Handler?.PlatformView is BackendRoot root)
 				{
 					var hit = root.HitTestWindow(point);
 					var chain = "";
@@ -129,12 +129,12 @@ public static class ScreenTour
 					foreach (var ms in new[] { 50, 300, 900 })
 						shell.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(ms), () =>
 							Console.WriteLine($"[tour] focus +{ms}: {root.FocusedView?.GetType().Name}({root.FocusedView?.VirtualView?.GetType().Name}) enabled={(root.FocusedView?.VirtualView as VisualElement)?.IsEnabled} hitFocusable={hit?.IsFocusable} hitEnabled={(hit?.VirtualView as VisualElement)?.IsEnabled} hitOpacity={(hit?.VirtualView as VisualElement)?.Opacity}"));
-					root.OnPointerPressed(99, point, Microsoft.Maui.Platform.Skia.SkiaPointerDevice.Touch, Microsoft.Maui.Platform.Skia.SkiaPointerButtons.Primary, Microsoft.Maui.Platform.Skia.SkiaKeyModifiers.None);
+					root.OnPointerPressed(99, point, BackendPointerDevice.Touch, BackendPointerButtons.Primary, BackendKeyModifiers.None);
 					shell.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(80), () =>
-						root.OnPointerReleased(99, point, Microsoft.Maui.Platform.Skia.SkiaPointerDevice.Touch, Microsoft.Maui.Platform.Skia.SkiaPointerButtons.Primary, Microsoft.Maui.Platform.Skia.SkiaKeyModifiers.None));
+						root.OnPointerReleased(99, point, BackendPointerDevice.Touch, BackendPointerButtons.Primary, BackendKeyModifiers.None));
 				}
 #else
-				Console.WriteLine("[tour] tap: Skia builds only");
+				Console.WriteLine("[tour] tap: drawn builds only");
 #endif
 				break;
 			default:

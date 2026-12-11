@@ -35,7 +35,8 @@ rm -rf src/Telepathic/obj/Release/net11.0-ios/iossimulator-arm64   # a stale obj
 dotnet build src/Telepathic -c Release -f net11.0-ios -r iossimulator-arm64 -p:StartupTrace=true \
   -p:_LibXamarinLinkMode=static -p:MtouchLink=SdkOnly
 
-# iOS simulator, .NET 11 Skia head (bundle id com.simplyprofound.telepathic.skia). Add the same -p options for static + trimmed.
+# iOS simulator, a drawn head: Telepathic.Skia.iOS, Telepathic.Impeller.iOS or Telepathic.Graphics.iOS
+# (bundle ids com.simplyprofound.telepathic.skia, .impeller, .graphics). Add the same -p options for static + trimmed.
 dotnet build src/Telepathic.Skia.iOS -c Release -f net11.0-ios -r iossimulator-arm64 -p:StartupTrace=true
 
 # iOS device (static + trimmed by default). Set the signing values for your team.
@@ -45,7 +46,8 @@ dotnet build src/Telepathic -c Release -f net11.0-ios -r ios-arm64 -p:StartupTra
 # Android device or emulator
 dotnet build src/Telepathic -c Release -f net11.0-android -p:StartupTrace=true
 
-# Android, .NET 11 Skia head (package com.simplyprofound.telepathic.skia). Needs Platform.Maui.Skia.Android in LocalNuGets.
+# Android, a drawn head: Telepathic.Skia.Android, Telepathic.Impeller.Android or Telepathic.Graphics.Android
+# (packages com.simplyprofound.telepathic.skia, .impeller, .graphics). Needs the backend packages in LocalNuGets.
 dotnet build src/Telepathic.Skia.Android -c Release -f net11.0-android -p:StartupTrace=true
 ```
 
@@ -53,9 +55,25 @@ Output:
 
 - iOS: `src/<project>/bin/Release/net11.0-ios/<rid>/<name>.app`
 - Android: `src/Telepathic/bin/Release/net11.0-android/com.simplyprofound.telepathic-Signed.apk`
-- Android Skia: `src/Telepathic.Skia.Android/bin/Release/net11.0-android/com.simplyprofound.telepathic.skia-Signed.apk` (use `--id com.simplyprofound.telepathic.skia`)
+- Android drawn heads: `src/Telepathic.<Backend>.Android/bin/Release/net11.0-android/<package>-Signed.apk` (use `--id <package>`)
 
-To build the `Platform.Maui.Skia.Android` package, use the steps in `docs/handoff-startup-benchmark.md` with `Platform.Maui.Skia.Android` added to the list of projects.
+To build the backend packages, use the steps in `docs/handoff-startup-benchmark.md`.
+
+### The drawn heads
+
+The six heads for the Shiny drawn backends (Skia, Impeller, Microsoft.Maui.Graphics; each for iOS and Android) have one small project file each. The common part is in `src/Telepathic.Drawn`:
+
+| File | What it is |
+|---|---|
+| `Head.props` | Properties, items, and package references of all drawn heads. A head sets `TargetFramework`, `TelepathicBackend` (`Skia`, `Impeller` or `Mg`), `ApplicationId` and `ApplicationTitle`, then imports this file. The backend package versions are here. |
+| `Backend.cs` | Names for the types that differ between the backends (`BackendView`, `BackendRoot`, `BackendTheme`, ...), and `UseDrawnBackend()` for `MauiProgram`. |
+| `Program.iOS.cs`, `MainActivity.Android.cs`, `Info.plist`, `AndroidManifest.xml` | The app entry points and manifests of all drawn heads. |
+| `DrawnAppTheme.cs` | The app palette as theme tokens of the backend, and the workarounds for the backends. |
+| `SyncfusionDrawnHandlers.cs`, `Syncfusion.targets` | See "Syncfusion in the drawn heads" below. |
+
+The app sources have these symbols: `DRAWN` in all drawn heads, and `SKIA`, `IMPELLER` or `MAUIGRAPHICS` for the backend.
+
+The Impeller and Maui.Graphics heads have no SkiaSharp. The app has one SkiaSharp control, the animated header of the "thinking" indicator (`SkiaAnimatedGradientTextSK`). In those two heads, the same file supplies a plain label with the same properties. The indicator is on the main page and is not visible at launch.
 
 ### .NET 10 baseline
 
@@ -111,6 +129,8 @@ scripts/startup-bench.sh --platform android --device <serial> \
 - Do not run builds or other heavy work at the same time. On an Android emulator on a busy host, the results can vary from 1 s to 25 s.
 - Compare the simulator numbers only with other simulator numbers. A default simulator Release build is not trimmed and uses a dylib that links StoreKit. Thus it does not represent a device build. Use the static + trimmed variant for a closer match.
 - Use at least 10 runs on devices.
+- Keep the screen of an Android phone on for the full set. A phone that goes to sleep still starts the app and gives numbers, but they are not always the same: on the Galaxy S24 (30 s screen timeout), a pass without control of the screen gave ~390 ms more for the Impeller head, and the other builds changed by a few milliseconds. Before each set: `adb shell input keyevent KEYCODE_WAKEUP`, `adb shell wm dismiss-keyguard`. After each set: `adb shell dumpsys power | grep mWakefulness` must show `Awake`.
+- If `adb install` does not return, look at the phone. On the Pixel 8, the install of the .NET 10 package waited for an answer to a Google Play Protect dialog.
 
 ## Results on the development Mac (iPhone 17 Pro simulator, iOS 26.5, 5 runs, median ms)
 
@@ -246,17 +266,30 @@ All Android builds were measured again on 2026-12-09, because the 2026-12-08 num
 - The time from `MainPage ctor` to the first frame is 104 ms for Skia and ~410 ms for the native builds.
 - With 0.2.0, the Skia build draws below the system rail on the right edge of this phone, as the native builds do. With 0.1.0, it kept all content inside the safe area.
 
-## Syncfusion in the Skia heads
+## Results on devices with three drawn backends (2026-12-11, 10 runs, median ms)
 
-The Skia backend uses the portable build of `Syncfusion.Maui.Toolkit` (`SkiaPortablePackage`). That build has no handlers, no text, and no touch. The Skia heads supply them:
+Skia 0.2.3, Microsoft.Maui.Graphics 0.1.1, and Impeller 0.2.1, with .NET 11 native and .NET 10 native as references, on the same three phones. The app is as it is after the changes of 2026-12-09 (below). Each build had three sets on each phone, and the tables have the last set. The Galaxy S24 sets are from a second pass with the screen on (see the rule above). The tables, the sizes, and the screenshots are in [drawn-backends-benchmark-report.md](drawn-backends-benchmark-report.md).
+
+First frame:
+
+| Build | iPhone | Galaxy S24 | Pixel 8 |
+|---|---|---|---|
+| .NET 11 Skia 0.2.3 | **232** (229–237) | 634 (629–671) | **832** (821–842) |
+| .NET 11 Maui.Graphics 0.1.1 | 240 (234–257) | **612** (606–631) | 872 (853–900) |
+| .NET 11 Impeller 0.2.1 | 250 (243–253) | 722 (715–732) | 906 (900–926) |
+| .NET 11 native | 520 (518–523) | 736 (729–743) | 1,174 (1,129–1,197) |
+| .NET 10 native | 575 (570–584) | 1,006 (993–1,028) | 1,392 (1,337–1,399) |
+## Syncfusion in the drawn heads
+
+The drawn backends use the portable build of `Syncfusion.Maui.Toolkit` (`SkiaPortablePackage`, `ImpellerPortablePackage`, `MgPortablePackage`). That build has no handlers, no text, and no touch. The drawn heads supply them, with the same sources for the three backends:
 
 | Part | Where | What it does |
 |---|---|---|
-| Handlers | `src/Telepathic.Skia.iOS/SyncfusionSkiaHandlers.cs` (the Android head links the same file) | Draw `IDrawableLayout` and `IDrawableView` controls on the Skia canvas, and redraw for 1.5 s after a change |
-| Touch | `SfTouch` in the same file | Gives the pointer events of the Skia node to the control's `ITouchListener` and `ITapGestureListener`, and to the Syncfusion controls above it |
-| Text | `PortableText` and `PortableTextMeasurer` in the same file | Measure and draw text with SkiaSharp and the fonts of the backend |
+| Handlers | `src/Telepathic.Drawn/SyncfusionDrawnHandlers.cs` | Draw `IDrawableLayout` and `IDrawableView` controls on the canvas of the backend, and redraw for 1.5 s after a change |
+| Touch | `SfTouch` in the same file | Gives the pointer events of the backend node to the control's `ITouchListener` and `ITapGestureListener`, and to the Syncfusion controls above it |
+| Text | `PortableText` and `PortableTextMeasurer` in the same file | Measure and draw text. Skia: with SkiaSharp and the fonts of the backend. Impeller and Maui.Graphics: with the text layout of the backend (`TextLayout`). |
 | Entry points | `src/Telepathic.Skia.SyncfusionHooks` | A small library with the methods that the Syncfusion stubs call |
-| Build step | `src/Telepathic.Skia.Syncfusion.targets` and `tools/SyncfusionSkiaPatch` | Makes a copy of the portable Syncfusion assembly in `obj/.../syncfusion-skia/`. In the copy, three stubs that throw `NotImplementedException` call the entry points. The head compiles against the copy and puts it in the app. |
+| Build step | `src/Telepathic.Drawn/Syncfusion.targets` and `tools/SyncfusionSkiaPatch` | Makes a copy of the portable Syncfusion assembly in `obj/.../syncfusion-skia/`. In the copy, three stubs that throw `NotImplementedException` call the entry points. The head compiles against the copy and puts it in the app. |
 
 The three stubs are `TextMeasurer.CreateTextMeasurer()` and the two `CanvasExtensions.DrawText` overloads in `Syncfusion.Maui.Toolkit.Graphics.Internals`. The tool changes a method only if its body is such a stub, and it stops the build if it does not find all three. If you change the Syncfusion version and the build stops there, examine the stubs of the new version.
 
@@ -264,11 +297,13 @@ The build step needs the `Mono.Cecil` package (0.11.6) from the package source.
 
 In a checkout that has build output from before this change, delete `src/Telepathic.Skia.iOS/obj/Release/net11.0-ios/ios-arm64` one time. Without that, the device build stops in the linker (`MT2430`, `MT2362`), because the set of assemblies changed.
 
-To remove all of this: delete the `Import` of `Telepathic.Skia.Syncfusion.targets` from the two heads, the two projects, and the code below "Portable stubs" in `SyncfusionSkiaHandlers.cs`.
+The Skia backend converts an arc in a path to a new contour, so the Skia heads draw with a canvas that joins the arc to the current point (`SfDrawCanvas`). The Impeller and Maui.Graphics backends join the arc themselves.
+
+To remove all of this: delete the `Import` of `Syncfusion.targets` from `Head.props`, the two projects, and the code below "Portable stubs" in `SyncfusionDrawnHandlers.cs`.
 
 ## Screen tour for visual checks
 
-A build with `-p:ScreenTour=true` reads the environment variable `TP_STEPS` at launch and puts the app in a known state (theme, page, flyout, scroll position, and touches in the Skia builds). Use it to take the same screenshots of the native and Skia builds on a device or a simulator. The steps and an example are in [skia-backend-report.md](skia-backend-report.md), "How to reproduce". The code is `src/Telepathic/Diagnostics/ScreenTour.cs`. It is not in builds without the property.
+A build with `-p:ScreenTour=true` reads the environment variable `TP_STEPS` at launch and puts the app in a known state (theme, page, flyout, scroll position, and touches in the drawn builds). Use it to take the same screenshots of the native and the drawn builds on a device or a simulator. The steps and an example are in [skia-backend-report.md](skia-backend-report.md), "How to reproduce". The code is `src/Telepathic/Diagnostics/ScreenTour.cs`. It is not in builds without the property.
 
 ## Changes after the measurements (2026-12-09)
 

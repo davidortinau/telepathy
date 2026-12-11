@@ -28,7 +28,7 @@ public partial class AppShell : Shell
 			&& (dark ? surface.Dark : surface.Light) is { } color)
 			FlyoutBackgroundColor = color;
 
-#if SKIA
+#if DRAWN
 		// Workaround for the Skia backend (Platform.Maui.Skia 0.2.0-dev): a flyout row keeps the image of its icon
 		// when the Color of the FontImageSource changes, so the icons keep the color of the earlier theme. A new
 		// FontImageSource makes the row load the icon again. Remove when the backend draws the icon again on a
@@ -44,7 +44,7 @@ public partial class AppShell : Shell
 					}
 #endif
 	}
-#if IOS && !SKIA
+#if IOS && !DRAWN
 	// Workaround for .NET MAUI 11.0.10 on iOS 27: the container of the flyout header gets its size, but it does not
 	// lay out the header. The header keeps a 0 x 0 frame and is not shown. A layout pass of the container corrects it.
 	protected override void OnPropertyChanged(string? propertyName = null)

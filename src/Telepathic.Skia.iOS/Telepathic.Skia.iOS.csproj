@@ -1,87 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-	<!-- Telepathic drawn by the Shiny MAUI Skia backend (https://shinylib.net/mauiplatforms/skia/).
-	     No UseMaui: the MAUI packages are referenced directly, and Platform.Maui.Skia.iOS swaps their UIKit assemblies
-	     for the portable ones. The app sources are linked from ../Telepathic. -->
+	<!-- Telepathic drawn by the Shiny MAUI Skia backend (https://shinylib.net/mauiplatforms/).
+	     The common part of the drawn heads is in ../Telepathic.Drawn/Head.props. -->
 	<PropertyGroup>
 		<TargetFramework>net11.0-ios</TargetFramework>
-		<OutputType>Exe</OutputType>
-		<RootNamespace>Telepathic</RootNamespace>
-		<ImplicitUsings>enable</ImplicitUsings>
-		<Nullable>enable</Nullable>
-		<SupportedOSPlatformVersion>17.0</SupportedOSPlatformVersion>
+		<TelepathicBackend>Skia</TelepathicBackend>
 		<ApplicationId>com.simplyprofound.telepathic.skia</ApplicationId>
 		<ApplicationTitle>Telepathic Skia</ApplicationTitle>
-		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-		<ApplicationVersion>1</ApplicationVersion>
-		<DefineConstants>$(DefineConstants);SKIA</DefineConstants>
-		<DefineConstants Condition="'$(StartupTrace)' == 'true'">$(DefineConstants);STARTUP_TRACE</DefineConstants>
-		<DefineConstants Condition="'$(ScreenTour)' == 'true'">$(DefineConstants);SCREEN_TOUR</DefineConstants>
-		<NoWarn>$(NoWarn);XC0103</NoWarn>
-		<MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
-		<MauiXamlInflator>SourceGen</MauiXamlInflator>
-		<EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-		<EnableDefaultMauiItems>false</EnableDefaultMauiItems>
-		<CodesignEntitlements>..\Telepathic\Platforms\iOS\Entitlements.plist</CodesignEntitlements>
 	</PropertyGroup>
 
-	<PropertyGroup>
-		<_TelepathicDir>..\Telepathic\</_TelepathicDir>
-	</PropertyGroup>
-
-	<ItemGroup>
-		<Compile Include="*.cs" />
-		<Compile Include="$(_TelepathicDir)**\*.cs"
-		         Exclude="$(_TelepathicDir)bin\**;$(_TelepathicDir)obj\**;$(_TelepathicDir)Platforms\**"
-		         Link="Shared\%(RecursiveDir)%(Filename)%(Extension)" />
-		<Compile Include="$(_TelepathicDir)Platforms\iOS\HealthService.cs;$(_TelepathicDir)Platforms\iOS\LightSensorService.cs"
-		         Link="Shared\Platforms\iOS\%(Filename)%(Extension)" />
-		<MauiXaml Include="$(_TelepathicDir)**\*.xaml"
-		          Exclude="$(_TelepathicDir)bin\**;$(_TelepathicDir)obj\**;$(_TelepathicDir)Platforms\**"
-		          Link="Shared\%(RecursiveDir)%(Filename)%(Extension)" />
-	</ItemGroup>
-
-	<!-- Resources at the app bundle's root; the backend draws SVG images directly (no resizetizer). -->
-	<ItemGroup>
-		<BundleResource Include="$(_TelepathicDir)Resources\Fonts\*.ttf" Link="Resources\%(Filename)%(Extension)" />
-		<BundleResource Include="$(_TelepathicDir)Resources\Images\*" Link="Resources\%(Filename)%(Extension)" />
-		<BundleResource Include="$(_TelepathicDir)Resources\Raw\**\*" Link="Resources\%(RecursiveDir)%(Filename)%(Extension)" />
-	</ItemGroup>
-
-	<!-- As in the native head: the splash screen is the launch screen (so Info.plist has no UILaunchScreen). -->
-	<ItemGroup>
-		<MauiSplashScreen Include="$(_TelepathicDir)Resources\Splash\splash.svg" Color="#F04B25" BaseSize="384,384" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<PackageReference Include="Platform.Maui.Skia.iOS" Version="0.2.0-dev" />
-		<PackageReference Include="Platform.Maui.Skia.SkiaSharp" Version="0.2.0-dev" />
-
-		<PackageReference Include="AlohaKit.Animations" Version="1.1.0" />
-		<PackageReference Include="Azure.AI.OpenAI" Version="2.1.0" />
-		<PackageReference Include="Microsoft.Extensions.AI" Version="11.0.0" />
-		<PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="11.0.0" />
-		<PackageReference Include="Microsoft.Maui.Controls" Version="11.0.10" />
-		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
-		<PackageReference Include="Plugin.Maui.Audio" Version="4.0.0" />
-		<PackageReference Include="Plugin.Maui.CalendarStore" Version="6.0.0" />
-		<PackageReference Include="SkiaSharp.Views.Maui.Controls" Version="4.159.0" />
-		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-		<PackageReference Include="CommunityToolkit.Maui" Version="17.0.0" />
-		<PackageReference Include="Microsoft.Data.Sqlite.Core" Version="11.0.0" />
-		<PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
-		<PackageReference Include="Syncfusion.Maui.Toolkit" Version="1.0.12" />
-	</ItemGroup>
-
-	<!-- Libraries whose iOS builds hold UIKit handlers: use their portable builds. -->
-	<ItemGroup>
-		<SkiaPortablePackage Include="CommunityToolkit.Maui" />
-		<SkiaPortablePackage Include="CommunityToolkit.Maui.Core" />
-		<SkiaPortablePackage Include="Syncfusion.Maui.Toolkit" />
-		<SkiaPortablePackage Include="AlohaKit.Animations" />
-	</ItemGroup>
-
-	<!-- Text and touch for Syncfusion.Maui.Toolkit, whose portable build has stubs. -->
-	<Import Project="..\Telepathic.Skia.Syncfusion.targets" />
+	<Import Project="..\Telepathic.Drawn\Head.props" />
 
 </Project>

@@ -1,28 +1,28 @@
 <Project>
 	<!--
-	  Syncfusion.Maui.Toolkit in a Skia head. Import this file in the head's project file.
+	  Syncfusion.Maui.Toolkit in a drawn head (Skia, Impeller or Maui.Graphics). Head.props imports this file.
 
-	  The Skia backend uses the portable build of the package (SkiaPortablePackage). In that build, the methods that
-	  measure and draw text are stubs that throw. This file:
+	  The drawn backends use the portable build of the package (SkiaPortablePackage, ImpellerPortablePackage,
+	  MgPortablePackage). In that build, the methods that measure and draw text are stubs that throw. This file:
 	  - adds a reference to Telepathic.Skia.SyncfusionHooks, which has the entry points for the stubs;
 	  - makes a copy of the portable assembly in which the stubs call those entry points (tools/SyncfusionSkiaPatch),
 	    and uses the copy for compile and for the app.
-	  The head sets the entry points in SyncfusionSkiaHandlers.cs.
+	  The head sets the entry points in SyncfusionDrawnHandlers.cs.
 
-	  Remove this file, the two projects, and the code under "Portable stubs" in SyncfusionSkiaHandlers.cs when a
-	  Syncfusion build or a Skia backend adapter has text and touch for the Skia backend.
+	  Remove this file, the two projects, and the code under "Portable stubs" in SyncfusionDrawnHandlers.cs when a
+	  Syncfusion build or a backend adapter has text and touch for the drawn backends.
 	-->
 	<PropertyGroup>
-		<_SyncfusionSkiaPatchProject>$(MSBuildThisFileDirectory)..\tools\SyncfusionSkiaPatch\SyncfusionSkiaPatch.csproj</_SyncfusionSkiaPatchProject>
+		<_SyncfusionSkiaPatchProject>$(MSBuildThisFileDirectory)..\..\tools\SyncfusionSkiaPatch\SyncfusionSkiaPatch.csproj</_SyncfusionSkiaPatchProject>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="$(MSBuildThisFileDirectory)Telepathic.Skia.SyncfusionHooks\Telepathic.Skia.SyncfusionHooks.csproj" />
+		<ProjectReference Include="$(MSBuildThisFileDirectory)..\Telepathic.Skia.SyncfusionHooks\Telepathic.Skia.SyncfusionHooks.csproj" />
 		<!-- For restore and build order only. The target below runs the tool. -->
 		<ProjectReference Include="$(_SyncfusionSkiaPatchProject)" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" SetTargetFramework="TargetFramework=net11.0" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained" />
 	</ItemGroup>
 
-	<Target Name="_TelepathicPatchSyncfusionForSkia" AfterTargets="ResolvePackageAssets" DependsOnTargets="_SkiaUsePortablePackageAssets">
+	<Target Name="_TelepathicPatchSyncfusionForSkia" AfterTargets="ResolvePackageAssets" DependsOnTargets="_$(TelepathicBackend)UsePortablePackageAssets">
 		<ItemGroup>
 			<_SyncfusionSkiaRuntime Include="@(RuntimeCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'Syncfusion.Maui.Toolkit.dll'" />
 			<_SyncfusionSkiaCompile Include="@(ResolvedCompileFileDefinitions)" Condition="'%(Filename)%(Extension)' == 'Syncfusion.Maui.Toolkit.dll'" />
@@ -35,7 +35,7 @@
 			<_SyncfusionSkiaDotnet Condition="'$(_SyncfusionSkiaDotnet)' == ''">dotnet</_SyncfusionSkiaDotnet>
 		</PropertyGroup>
 		<Error Condition="'$(_SyncfusionSkiaSource)' == '' Or $(_SyncfusionSkiaSource.Contains(';'))"
-		       Text="Telepathic.Skia.Syncfusion.targets: expected one Syncfusion.Maui.Toolkit.dll in the runtime assets, found '$(_SyncfusionSkiaSource)'." />
+		       Text="Telepathic.Drawn/Syncfusion.targets: expected one Syncfusion.Maui.Toolkit.dll in the runtime assets, found '$(_SyncfusionSkiaSource)'." />
 
 		<MSBuild Projects="$(_SyncfusionSkiaPatchProject)" Targets="Build" Properties="Configuration=Release;TargetFramework=net11.0"
 		         RemoveProperties="RuntimeIdentifier;RuntimeIdentifiers;SelfContained;PublishReadyToRun;OutputPath;OutDir;IntermediateOutputPath">

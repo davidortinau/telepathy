@@ -1,9 +1,8 @@
 using Microsoft.Maui.Hosting;
-using Microsoft.Maui.Platform.Skia.iOS;
 
-namespace Telepathic.Skia.iOS;
+namespace Telepathic.Drawn;
 
-public class TelepathicSkiaApp : IosSkiaApplication
+public class TelepathicDrawnApp : BackendIosApplication
 {
 	protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
 }
@@ -13,6 +12,6 @@ public static class Program
 	public static void Main(string[] args)
 	{
 		Telepathic.Diagnostics.StartupTrace.Mark("Main");
-		IosSkiaApplication.Run<TelepathicSkiaApp>(args);
+		BackendIosApplication.Run<TelepathicDrawnApp>(args);
 	}
 }

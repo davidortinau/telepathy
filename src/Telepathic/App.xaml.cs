@@ -5,8 +5,8 @@ public partial class App : Application
 	public App()
 	{
 		InitializeComponent();
-#if SKIA
-		RequestedThemeChanged += (_, _) => Skia.SkiaWorkarounds.OnThemeChanged(this);
+#if DRAWN
+		RequestedThemeChanged += (_, _) => Drawn.DrawnWorkarounds.OnThemeChanged(this);
 #endif
 	}
 

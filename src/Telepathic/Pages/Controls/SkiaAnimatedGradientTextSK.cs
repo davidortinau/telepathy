@@ -1,4 +1,5 @@
-// filepath: /Users/davidortinau/work/dotnet-buildai/src/Telepathic/Pages/Controls/SkiaAnimatedGradientTextSK.cs
+// The real control needs SkiaSharp views: the native heads and the Skia head. The other drawn heads get the label below.
+#if !DRAWN || SKIA
 using Microsoft.Maui;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Graphics;
@@ -357,3 +358,75 @@ public sealed class SkiaAnimatedGradientTextSK : SKCanvasView
         }
     }
 }
+#else
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
+
+namespace Telepathic.Pages.Controls;
+
+/// <summary>
+/// The Impeller and Microsoft.Maui.Graphics heads have no SkiaSharp, so they cannot show the SKCanvasView above.
+/// There, the "thinking" header is this plain label with the same properties (no animated gradient).
+/// </summary>
+public sealed class SkiaAnimatedGradientTextSK : Label
+{
+    public static readonly BindableProperty IsRunningProperty =
+        BindableProperty.Create(nameof(IsRunning), typeof(bool), typeof(SkiaAnimatedGradientTextSK), false);
+
+    public static readonly BindableProperty ShowDebugBackgroundProperty =
+        BindableProperty.Create(nameof(ShowDebugBackground), typeof(bool), typeof(SkiaAnimatedGradientTextSK), false);
+
+    public static readonly BindableProperty BaseFontColorProperty =
+        BindableProperty.Create(nameof(BaseFontColor), typeof(Color), typeof(SkiaAnimatedGradientTextSK), Colors.Gray,
+            propertyChanged: (bindable, _, value) => ((Label)bindable).TextColor = (Color)value);
+
+    public static readonly BindableProperty GradientStartColorProperty =
+        BindableProperty.Create(nameof(GradientStartColor), typeof(Color), typeof(SkiaAnimatedGradientTextSK), Colors.Gray);
+
+    public static readonly BindableProperty GradientEndColorProperty =
+        BindableProperty.Create(nameof(GradientEndColor), typeof(Color), typeof(SkiaAnimatedGradientTextSK), Colors.White);
+
+    public SkiaAnimatedGradientTextSK()
+    {
+        TextColor = Colors.Gray;
+        LineBreakMode = LineBreakMode.TailTruncation;
+    }
+
+    // The label has no animation and no surface.
+    public void StartAnimation() { }
+
+    public void StopAnimation() { }
+
+    public void InvalidateSurface() { }
+
+    public bool IsRunning
+    {
+        get => (bool)GetValue(IsRunningProperty);
+        set => SetValue(IsRunningProperty, value);
+    }
+
+    public bool ShowDebugBackground
+    {
+        get => (bool)GetValue(ShowDebugBackgroundProperty);
+        set => SetValue(ShowDebugBackgroundProperty, value);
+    }
+
+    public Color BaseFontColor
+    {
+        get => (Color)GetValue(BaseFontColorProperty);
+        set => SetValue(BaseFontColorProperty, value);
+    }
+
+    public Color GradientStartColor
+    {
+        get => (Color)GetValue(GradientStartColorProperty);
+        set => SetValue(GradientStartColorProperty, value);
+    }
+
+    public Color GradientEndColor
+    {
+        get => (Color)GetValue(GradientEndColorProperty);
+        set => SetValue(GradientEndColorProperty, value);
+    }
+}
+#endif

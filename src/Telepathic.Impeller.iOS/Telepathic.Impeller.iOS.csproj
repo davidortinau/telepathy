@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- Telepathic drawn by the Shiny MAUI Impeller backend (https://shinylib.net/mauiplatforms/).
+	     The common part of the drawn heads is in ../Telepathic.Drawn/Head.props. -->
+	<PropertyGroup>
+		<TargetFramework>net11.0-ios</TargetFramework>
+		<TelepathicBackend>Impeller</TelepathicBackend>
+		<ApplicationId>com.simplyprofound.telepathic.impeller</ApplicationId>
+		<ApplicationTitle>Telepathic Impeller</ApplicationTitle>
+	</PropertyGroup>
+
+	<Import Project="..\Telepathic.Drawn\Head.props" />
+
+</Project>

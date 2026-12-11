@@ -1,0 +1,143 @@
+<Project>
+
+	<!--
+	  Common part of the heads that draw Telepathic with a Shiny MAUI drawn backend
+	  (https://shinylib.net/mauiplatforms/): Skia, Impeller and Microsoft.Maui.Graphics, each for iOS and Android.
+
+	  A head sets these properties and then imports this file:
+	  - TargetFramework: net11.0-ios or net11.0-android
+	  - TelepathicBackend: Skia, Impeller or Mg
+	  - ApplicationId and ApplicationTitle
+
+	  No UseMaui: the MAUI packages are referenced directly, and the backend package swaps their platform assemblies
+	  for the portable ones. The app sources are linked from ../Telepathic. The sources in this folder are for the
+	  drawn heads only.
+	-->
+
+	<PropertyGroup>
+		<_TelepathicPlatform>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</_TelepathicPlatform>
+		<_TelepathicDir>$(MSBuildThisFileDirectory)..\Telepathic\</_TelepathicDir>
+		<_TelepathicBackendSymbol Condition="'$(TelepathicBackend)' == 'Skia'">SKIA</_TelepathicBackendSymbol>
+		<_TelepathicBackendSymbol Condition="'$(TelepathicBackend)' == 'Impeller'">IMPELLER</_TelepathicBackendSymbol>
+		<_TelepathicBackendSymbol Condition="'$(TelepathicBackend)' == 'Mg'">MAUIGRAPHICS</_TelepathicBackendSymbol>
+		<SkiaBackendVersion>0.2.3-dev</SkiaBackendVersion>
+		<ImpellerBackendVersion>0.2.1-dev</ImpellerBackendVersion>
+		<MgBackendVersion>0.1.1-dev</MgBackendVersion>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<RootNamespace>Telepathic</RootNamespace>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+		<ApplicationVersion>1</ApplicationVersion>
+		<!-- DRAWN: all drawn backends. SKIA, IMPELLER or MAUIGRAPHICS: the backend of this head. -->
+		<DefineConstants>$(DefineConstants);DRAWN;$(_TelepathicBackendSymbol)</DefineConstants>
+		<DefineConstants Condition="'$(StartupTrace)' == 'true'">$(DefineConstants);STARTUP_TRACE</DefineConstants>
+		<DefineConstants Condition="'$(ScreenTour)' == 'true'">$(DefineConstants);SCREEN_TOUR</DefineConstants>
+		<NoWarn>$(NoWarn);XC0103</NoWarn>
+		<MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
+		<MauiXamlInflator>SourceGen</MauiXamlInflator>
+		<EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+		<EnableDefaultMauiItems>false</EnableDefaultMauiItems>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(_TelepathicPlatform)' == 'ios'">
+		<SupportedOSPlatformVersion>17.0</SupportedOSPlatformVersion>
+		<CodesignEntitlements Condition="'$(CodesignEntitlements)' == ''">$(_TelepathicDir)Platforms\iOS\Entitlements.plist</CodesignEntitlements>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(_TelepathicPlatform)' == 'android'">
+		<SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
+		<!-- The same runtime as the native head (src/Telepathic), so the startup numbers compare. -->
+		<UseMonoRuntime>false</UseMonoRuntime>
+		<!-- The Android SDK reads this path from the project folder. -->
+		<AndroidManifest>..\Telepathic.Drawn\AndroidManifest.xml</AndroidManifest>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Compile Include="$(MSBuildProjectDirectory)\*.cs" />
+		<Compile Include="$(MSBuildThisFileDirectory)*.cs"
+		         Exclude="$(MSBuildThisFileDirectory)*.iOS.cs;$(MSBuildThisFileDirectory)*.Android.cs"
+		         Link="Drawn\%(Filename)%(Extension)" />
+		<Compile Include="$(_TelepathicDir)**\*.cs"
+		         Exclude="$(_TelepathicDir)bin\**;$(_TelepathicDir)obj\**;$(_TelepathicDir)Platforms\**"
+		         Link="Shared\%(RecursiveDir)%(Filename)%(Extension)" />
+		<MauiXaml Include="$(_TelepathicDir)**\*.xaml"
+		          Exclude="$(_TelepathicDir)bin\**;$(_TelepathicDir)obj\**;$(_TelepathicDir)Platforms\**"
+		          Link="Shared\%(RecursiveDir)%(Filename)%(Extension)" />
+	</ItemGroup>
+
+	<!-- iOS: resources at the app bundle's root; the backend draws SVG images directly (no resizetizer). -->
+	<ItemGroup Condition="'$(_TelepathicPlatform)' == 'ios'">
+		<Compile Include="$(MSBuildThisFileDirectory)*.iOS.cs" Link="Drawn\%(Filename)%(Extension)" />
+		<Compile Include="$(_TelepathicDir)Platforms\iOS\HealthService.cs;$(_TelepathicDir)Platforms\iOS\LightSensorService.cs"
+		         Link="Shared\Platforms\iOS\%(Filename)%(Extension)" />
+		<None Include="$(MSBuildThisFileDirectory)Info.plist" Link="Info.plist" LogicalName="Info.plist" />
+		<BundleResource Include="$(_TelepathicDir)Resources\Fonts\*.ttf" Link="Resources\%(Filename)%(Extension)" />
+		<BundleResource Include="$(_TelepathicDir)Resources\Images\*" Link="Resources\%(Filename)%(Extension)" />
+		<BundleResource Include="$(_TelepathicDir)Resources\Raw\**\*" Link="Resources\%(RecursiveDir)%(Filename)%(Extension)" />
+	</ItemGroup>
+
+	<!-- Android: resources as assets, and the theme colors of the native head. -->
+	<ItemGroup Condition="'$(_TelepathicPlatform)' == 'android'">
+		<Compile Include="$(MSBuildThisFileDirectory)*.Android.cs" Link="Drawn\%(Filename)%(Extension)" />
+		<Compile Include="$(_TelepathicDir)Platforms\Android\HealthService.cs;$(_TelepathicDir)Platforms\Android\LightSensorService.cs"
+		         Link="Shared\Platforms\Android\%(Filename)%(Extension)" />
+		<AndroidAsset Include="$(_TelepathicDir)Resources\Fonts\*.ttf" Link="Assets\%(Filename)%(Extension)" />
+		<AndroidAsset Include="$(_TelepathicDir)Resources\Images\*" Link="Assets\%(Filename)%(Extension)" />
+		<AndroidAsset Include="$(_TelepathicDir)Resources\Raw\**\*" Link="Assets\%(RecursiveDir)%(Filename)%(Extension)" />
+		<AndroidResource Include="$(_TelepathicDir)Platforms\Android\Resources\values\colors.xml" Link="Resources\values\colors.xml" />
+	</ItemGroup>
+
+	<!-- As in the native head: the splash screen. On iOS it is the launch screen (Info.plist has no UILaunchScreen);
+	     on Android the theme of MainActivity is Maui.SplashTheme. -->
+	<ItemGroup>
+		<MauiSplashScreen Include="$(_TelepathicDir)Resources\Splash\splash.svg" Color="#F04B25" BaseSize="384,384" />
+	</ItemGroup>
+
+	<!-- The backend. Only the Skia backend can show a SkiaSharp view (SKCanvasView). -->
+	<ItemGroup Condition="'$(TelepathicBackend)' == 'Skia'">
+		<PackageReference Include="Platform.Maui.Skia.iOS" Version="$(SkiaBackendVersion)" Condition="'$(_TelepathicPlatform)' == 'ios'" />
+		<PackageReference Include="Platform.Maui.Skia.Android" Version="$(SkiaBackendVersion)" Condition="'$(_TelepathicPlatform)' == 'android'" />
+		<PackageReference Include="Platform.Maui.Skia.SkiaSharp" Version="$(SkiaBackendVersion)" />
+		<PackageReference Include="SkiaSharp.Views.Maui.Controls" Version="4.159.0" />
+	</ItemGroup>
+	<ItemGroup Condition="'$(TelepathicBackend)' == 'Impeller'">
+		<PackageReference Include="Platform.Maui.Impeller.iOS" Version="$(ImpellerBackendVersion)" Condition="'$(_TelepathicPlatform)' == 'ios'" />
+		<PackageReference Include="Platform.Maui.Impeller.Android" Version="$(ImpellerBackendVersion)" Condition="'$(_TelepathicPlatform)' == 'android'" />
+	</ItemGroup>
+	<ItemGroup Condition="'$(TelepathicBackend)' == 'Mg'">
+		<PackageReference Include="Platform.Maui.Graphics.iOS" Version="$(MgBackendVersion)" Condition="'$(_TelepathicPlatform)' == 'ios'" />
+		<PackageReference Include="Platform.Maui.Graphics.Android" Version="$(MgBackendVersion)" Condition="'$(_TelepathicPlatform)' == 'android'" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="AlohaKit.Animations" Version="1.1.0" />
+		<PackageReference Include="Azure.AI.OpenAI" Version="2.1.0" />
+		<PackageReference Include="Microsoft.Extensions.AI" Version="11.0.0" />
+		<PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="11.0.0" />
+		<PackageReference Include="Microsoft.Maui.Controls" Version="11.0.10" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
+		<PackageReference Include="Plugin.Maui.Audio" Version="4.0.0" />
+		<PackageReference Include="Plugin.Maui.CalendarStore" Version="6.0.0" />
+		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+		<PackageReference Include="CommunityToolkit.Maui" Version="17.0.0" />
+		<PackageReference Include="Microsoft.Data.Sqlite.Core" Version="11.0.0" />
+		<PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
+		<PackageReference Include="Syncfusion.Maui.Toolkit" Version="1.0.12" />
+	</ItemGroup>
+
+	<!-- Libraries whose platform builds hold native handlers: use their portable builds. -->
+	<ItemGroup>
+		<_TelepathicPortablePackage Include="CommunityToolkit.Maui;CommunityToolkit.Maui.Core;Syncfusion.Maui.Toolkit;AlohaKit.Animations" />
+		<SkiaPortablePackage Include="@(_TelepathicPortablePackage)" Condition="'$(TelepathicBackend)' == 'Skia'" />
+		<ImpellerPortablePackage Include="@(_TelepathicPortablePackage)" Condition="'$(TelepathicBackend)' == 'Impeller'" />
+		<MgPortablePackage Include="@(_TelepathicPortablePackage)" Condition="'$(TelepathicBackend)' == 'Mg'" />
+	</ItemGroup>
+
+	<!-- Text and touch for Syncfusion.Maui.Toolkit, whose portable build has stubs. -->
+	<Import Project="$(MSBuildThisFileDirectory)Syncfusion.targets" />
+
+</Project>

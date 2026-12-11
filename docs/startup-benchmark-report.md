@@ -6,6 +6,8 @@ This report compares the cold-start time and the look of three builds of Telepat
 
 > **After this report (2026-12-09):** the app was changed. It now follows the system theme, keeps its content out of the side rail on all pages, and has more fixes for the Skia build. The screenshots below are from before those changes. See "Changes after the measurements" in [startup-benchmark.md](startup-benchmark.md) and the findings for the Skia backend in [skia-backend-report.md](skia-backend-report.md).
 
+> **Newer measurements (2026-12-11):** Shiny Skia 0.2.3 and two more drawn backends, Impeller and Microsoft.Maui.Graphics, on the same three phones, with the app as it is after the changes above: [drawn-backends-benchmark-report.md](drawn-backends-benchmark-report.md).
+
 ## Changes in this version
 
 - **The Shiny Skia packages are updated** from 0.1.0-dev (commit `4eca507`) to 0.2.0-dev (commit `ac77a6f`, tag `skia-v0.2.0-beta`). The update has fixes for the visual differences and the Android startup cost that the first version of this report showed.

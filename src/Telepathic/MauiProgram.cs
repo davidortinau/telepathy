@@ -3,20 +3,16 @@ using CommunityToolkit.Maui.Media;
 using Microsoft.Extensions.Logging;
 using Plugin.Maui.Audio;
 using Plugin.Maui.CalendarStore;
+#if !DRAWN
 using SkiaSharp.Views.Maui.Controls.Hosting;
+#endif
 using Syncfusion.Maui.Toolkit.Hosting;
 using Telepathic.Data.UserMemory;
 using Telepathic.Tools;
-#if SKIA
-#if ANDROID
-using Microsoft.Maui.Platform.Skia.Android;
-#else
-using Microsoft.Maui.Platform.Skia.iOS;
+#if DRAWN
+using Telepathic.Drawn;
 #endif
-using Microsoft.Maui.Platform.Skia.SkiaSharpViews;
-using Telepathic.Skia;
-#endif
-#if DEBUG && !SKIA
+#if DEBUG && !DRAWN
 using Microsoft.Maui.DevFlow.Agent;
 #endif
 
@@ -27,19 +23,15 @@ public static class MauiProgram
 	public static MauiApp CreateMauiApp()
 	{
 		Diagnostics.StartupTrace.Mark("CreateMauiApp");
-#if SKIA
-		Skia.SkiaAppTheme.Apply();
+#if DRAWN
+		DrawnAppTheme.Apply();
 #endif
 		var builder = MauiApp.CreateBuilder();
 		builder
-#if SKIA && ANDROID
-			.UseMauiAppSkiaAndroid(_ => new App())
+#if DRAWN
+			.UseDrawnBackend()
 			.UseMauiCommunityToolkit()
-			.UseSkiaSharpSkia()
-#elif SKIA
-			.UseMauiAppSkiaIos(_ => new App())
-			.UseMauiCommunityToolkit()
-			.UseSkiaSharpSkia()
+			.UseDrawnSkiaSharpViews()
 #else
 			.UseMauiApp<App>()
 			.UseMauiCommunityToolkit()
@@ -48,8 +40,8 @@ public static class MauiProgram
 			.ConfigureSyncfusionToolkit()
 			.ConfigureMauiHandlers(handlers =>
 			{
-#if SKIA
-				handlers.AddSyncfusionSkiaHandlers();
+#if DRAWN
+				handlers.AddSyncfusionDrawnHandlers();
 #endif
 			})
 			.AddAudio(
@@ -80,7 +72,7 @@ public static class MauiProgram
 			})
 			.ConfigureMauiHandlers(handlers =>
 			{
-#if (IOS || MACCATALYST) && !SKIA
+#if (IOS || MACCATALYST) && !DRAWN
 				// Syncfusion controls hold ScrollViews of their own (the chart legend is one) and arrange them at the
 				// size they ask for. When such a ScrollView is partly inside a left or right safe area inset, MAUI's
 				// safe area handling makes it narrower by the inset. The narrower view is then outside the inset, so
@@ -97,7 +89,7 @@ public static class MauiProgram
 			});
 
 #if DEBUG
-#if !SKIA
+#if !DRAWN
 		builder.AddMauiDevFlowAgent();
 #endif
 		builder.Logging.AddDebug();

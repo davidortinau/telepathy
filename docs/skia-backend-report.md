@@ -14,6 +14,8 @@ This report lists the items that the library must investigate, correct, or decid
 
 In all pictures with two screens, the native build is on the left and the Skia build is on the right.
 
+> **After this report (2026-12-11):** the Skia heads use `Platform.Maui.Skia` 0.2.3, which has corrections for items of this report, and the app has heads for the Impeller and Microsoft.Maui.Graphics backends. The file paths in this report are those of commit `3ebd386`. The files of the Skia heads are now in `src/Telepathic.Drawn` (`SyncfusionDrawnHandlers.cs`, `DrawnAppTheme.cs` with `DrawnWorkarounds`). See [drawn-backends-benchmark-report.md](drawn-backends-benchmark-report.md).
+
 ## Summary
 
 | # | Item | Type | Workaround in Telepathic |

@@ -1,92 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-	<!-- Telepathic drawn by the Shiny MAUI Skia backend on Android (https://shinylib.net/mauiplatforms/skia/).
-	     No UseMaui: the MAUI packages are referenced directly, and Platform.Maui.Skia.Android swaps their Android assemblies
-	     for the portable ones. The app sources are linked from ../Telepathic. -->
+	<!-- Telepathic drawn by the Shiny MAUI Skia backend (https://shinylib.net/mauiplatforms/).
+	     The common part of the drawn heads is in ../Telepathic.Drawn/Head.props. -->
 	<PropertyGroup>
 		<TargetFramework>net11.0-android</TargetFramework>
-		<OutputType>Exe</OutputType>
-		<RootNamespace>Telepathic</RootNamespace>
-		<ImplicitUsings>enable</ImplicitUsings>
-		<Nullable>enable</Nullable>
-		<SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
+		<TelepathicBackend>Skia</TelepathicBackend>
 		<ApplicationId>com.simplyprofound.telepathic.skia</ApplicationId>
 		<ApplicationTitle>Telepathic Skia</ApplicationTitle>
-		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-		<ApplicationVersion>1</ApplicationVersion>
-		<!-- The same runtime as the native head (src/Telepathic), so the startup numbers compare. -->
-		<UseMonoRuntime>false</UseMonoRuntime>
-		<DefineConstants>$(DefineConstants);SKIA</DefineConstants>
-		<DefineConstants Condition="'$(StartupTrace)' == 'true'">$(DefineConstants);STARTUP_TRACE</DefineConstants>
-		<DefineConstants Condition="'$(ScreenTour)' == 'true'">$(DefineConstants);SCREEN_TOUR</DefineConstants>
-		<NoWarn>$(NoWarn);XC0103</NoWarn>
-		<MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
-		<MauiXamlInflator>SourceGen</MauiXamlInflator>
-		<EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-		<EnableDefaultMauiItems>false</EnableDefaultMauiItems>
 	</PropertyGroup>
 
-	<PropertyGroup>
-		<_TelepathicDir>..\Telepathic\</_TelepathicDir>
-	</PropertyGroup>
-
-	<ItemGroup>
-		<Compile Include="*.cs" />
-		<!-- The Syncfusion handlers for the Skia backend have no platform code: both Skia heads use the same file. -->
-		<Compile Include="..\Telepathic.Skia.iOS\SyncfusionSkiaHandlers.cs" Link="Shared\Skia\SyncfusionSkiaHandlers.cs" />
-		<Compile Include="$(_TelepathicDir)**\*.cs"
-		         Exclude="$(_TelepathicDir)bin\**;$(_TelepathicDir)obj\**;$(_TelepathicDir)Platforms\**"
-		         Link="Shared\%(RecursiveDir)%(Filename)%(Extension)" />
-		<Compile Include="$(_TelepathicDir)Platforms\Android\HealthService.cs;$(_TelepathicDir)Platforms\Android\LightSensorService.cs"
-		         Link="Shared\Platforms\Android\%(Filename)%(Extension)" />
-		<MauiXaml Include="$(_TelepathicDir)**\*.xaml"
-		          Exclude="$(_TelepathicDir)bin\**;$(_TelepathicDir)obj\**;$(_TelepathicDir)Platforms\**"
-		          Link="Shared\%(RecursiveDir)%(Filename)%(Extension)" />
-	</ItemGroup>
-
-	<!-- Resources as Android assets; the backend draws SVG images directly (no resizetizer). -->
-	<ItemGroup>
-		<AndroidAsset Include="$(_TelepathicDir)Resources\Fonts\*.ttf" Link="Assets\%(Filename)%(Extension)" />
-		<AndroidAsset Include="$(_TelepathicDir)Resources\Images\*" Link="Assets\%(Filename)%(Extension)" />
-		<AndroidAsset Include="$(_TelepathicDir)Resources\Raw\**\*" Link="Assets\%(RecursiveDir)%(Filename)%(Extension)" />
-	</ItemGroup>
-
-	<!-- As in the native head: the splash screen (MainActivity's theme is Maui.SplashTheme) and the theme colors.
-	     The backend draws the strip behind the status bar in colorPrimaryDark. -->
-	<ItemGroup>
-		<MauiSplashScreen Include="$(_TelepathicDir)Resources\Splash\splash.svg" Color="#F04B25" BaseSize="384,384" />
-		<AndroidResource Include="$(_TelepathicDir)Platforms\Android\Resources\values\colors.xml" Link="Resources\values\colors.xml" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<PackageReference Include="Platform.Maui.Skia.Android" Version="0.2.0-dev" />
-		<PackageReference Include="Platform.Maui.Skia.SkiaSharp" Version="0.2.0-dev" />
-
-		<PackageReference Include="AlohaKit.Animations" Version="1.1.0" />
-		<PackageReference Include="Azure.AI.OpenAI" Version="2.1.0" />
-		<PackageReference Include="Microsoft.Extensions.AI" Version="11.0.0" />
-		<PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="11.0.0" />
-		<PackageReference Include="Microsoft.Maui.Controls" Version="11.0.10" />
-		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
-		<PackageReference Include="Plugin.Maui.Audio" Version="4.0.0" />
-		<PackageReference Include="Plugin.Maui.CalendarStore" Version="6.0.0" />
-		<PackageReference Include="SkiaSharp.Views.Maui.Controls" Version="4.159.0" />
-		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-		<PackageReference Include="CommunityToolkit.Maui" Version="17.0.0" />
-		<PackageReference Include="Microsoft.Data.Sqlite.Core" Version="11.0.0" />
-		<PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
-		<PackageReference Include="Syncfusion.Maui.Toolkit" Version="1.0.12" />
-	</ItemGroup>
-
-	<!-- Libraries whose Android builds hold Android View handlers: use their portable builds. -->
-	<ItemGroup>
-		<SkiaPortablePackage Include="CommunityToolkit.Maui" />
-		<SkiaPortablePackage Include="CommunityToolkit.Maui.Core" />
-		<SkiaPortablePackage Include="Syncfusion.Maui.Toolkit" />
-		<SkiaPortablePackage Include="AlohaKit.Animations" />
-	</ItemGroup>
-
-	<!-- Text and touch for Syncfusion.Maui.Toolkit, whose portable build has stubs. -->
-	<Import Project="..\Telepathic.Skia.Syncfusion.targets" />
+	<Import Project="..\Telepathic.Drawn\Head.props" />
 
 </Project>

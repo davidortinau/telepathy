@@ -73,25 +73,36 @@ The local folder must contain these packages:
 
 | Package | Needed by | How to get it |
 |---|---|---|
-| `Platform.Maui.Skia` 0.2.0-dev | Skia head | Build from source (below) |
-| `Platform.Maui.Skia.iOS` 0.2.0-dev | Skia head | Build from source (below) |
-| `Platform.Maui.Skia.SkiaSharp` 0.2.0-dev | Skia head | Build from source (below) |
-| `Platform.Maui.Skia.Android` 0.2.0-dev | Skia Android head | Build from source (below) |
+| `Platform.Maui.Skia`, `.iOS`, `.Android`, `.SkiaSharp` 0.2.3-dev | Skia heads | Build from source (below) |
+| `Platform.Maui.Graphics`, `.iOS`, `.Android` 0.1.1-dev | Maui.Graphics heads | Build from source (below) |
+| `Platform.Maui.Impeller`, `.Interop`, `.iOS`, `.Android`, `.Native.iOS`, `.Native.Android` 0.2.1-dev | Impeller heads | Build from source (below) |
 | `Microsoft.Maui.DevFlow.Agent` 0.26.1-dev | Debug builds only | Copy from the development Mac. Release builds (all benchmarks) do not need it. |
 
-To build the Shiny Skia packages:
+To build the Shiny packages for the three drawn backends:
 
 ```bash
 git clone https://github.com/shinyorg/mauiplatforms ~/work/mauiplatforms-skia
-cd ~/work/mauiplatforms-skia && git checkout ac77a6f   # the commit that was tested (tag skia-v0.2.0-beta)
-for p in Platform.Maui.Skia Platform.Maui.Skia.iOS Platform.Maui.Skia.Android Platform.Maui.Skia.SkiaSharp; do
-  dotnet restore src/$p --configfile <telepathy>/NuGet.Config
-  dotnet build src/$p -c Release --no-restore   # writes artifacts/nuget/*.nupkg
+cd ~/work/mauiplatforms-skia
+git checkout skia-v0.2.3-beta   # commit 7dac3e8; the tags mg-v0.1.1-beta and impeller-v0.2.1-beta are the same commit
+
+# Impeller only: the native Impeller build that the packages are pinned to (eng/impeller/impeller.lock.json).
+# The script downloads it from the shinyorg/impeller-natives release on GitHub (needs the gh CLI) and checks the SHA-256 sums.
+eng/impeller/fetch-natives.sh ios android-arm64 android-arm android-x64
+
+# The version properties give the local packages the version of the release with the label "dev".
+V="-p:SkiaReleaseVersion=0.2.3-dev -p:MgReleaseVersion=0.1.1-dev -p:ImpellerReleaseVersion=0.2.1-dev"
+for p in Platform.Maui.Skia.iOS Platform.Maui.Skia.Android Platform.Maui.Skia.SkiaSharp \
+         Platform.Maui.Graphics.iOS Platform.Maui.Graphics.Android \
+         Platform.Maui.Impeller.Interop Platform.Maui.Impeller.Native.iOS Platform.Maui.Impeller.Native.Android \
+         Platform.Maui.Impeller.iOS Platform.Maui.Impeller.Android; do
+  dotnet build src/$p/$p.csproj -c Release $V   # writes artifacts/nuget/*.nupkg, also for the core package of each backend
 done
-cp artifacts/nuget/Platform.Maui.Skia*.0.2.0-dev.nupkg /Users/davidortinau/work/LocalNuGets/
+cp artifacts/nuget/*0.2.3-dev.nupkg artifacts/nuget/*0.1.1-dev.nupkg artifacts/nuget/*0.2.1-dev.nupkg "$LOCAL_NUGETS"/   # the LocalNuGets folder of NuGet.Config
 ```
 
-If you rebuild the packages with the same version, clear the cache first: `rm -rf ~/.nuget/packages/platform.maui.skia*`.
+The packages are also on nuget.org (`0.2.3-beta`, `0.1.1-beta`, `0.2.1-beta`). The package source of this repository (`packagefeedproxy`) does not have them, which is why this procedure builds them. On a machine that uses nuget.org, change the three version properties in `src/Telepathic.Drawn/Head.props` to the released versions and remove the three `Platform.Maui.*` patterns from the `LocalNuGets` mapping in `NuGet.Config`.
+
+If you rebuild the packages with the same version, clear the cache first: `rm -rf ~/.nuget/packages/platform.maui.skia* ~/.nuget/packages/platform.maui.graphics* ~/.nuget/packages/platform.maui.impeller*`.
 
 Other package versions in use: Microsoft.Maui.Controls 11.0.10, CommunityToolkit.Maui 17.0.0, Syncfusion.Maui.Toolkit 1.0.12, SkiaSharp.Views.Maui.Controls 4.159.0.
 

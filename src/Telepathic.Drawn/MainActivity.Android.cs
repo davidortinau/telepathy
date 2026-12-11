@@ -1,18 +1,18 @@
 using Android.App;
 using Android.Runtime;
 using Microsoft.Maui.Hosting;
-using Microsoft.Maui.Platform.Skia.Android;
 
 namespace Telepathic;
 
-[Activity(Label = "Telepathic Skia", MainLauncher = true, Exported = true,
+// The label of the activity is the label of the app (ApplicationTitle of the head).
+[Activity(MainLauncher = true, Exported = true,
 	Theme = "@style/Maui.SplashTheme", ConfigurationChanges = HandledConfigurationChanges)]
-public class MainActivity : SkiaActivity
+public class MainActivity : BackendActivity
 {
 	protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
 }
 
-// The Skia host does not need an Application class. This one gives the startup trace the same first mark
+// The drawn hosts do not need an Application class. This one gives the startup trace the same first mark
 // as the native head (first managed code).
 [global::Android.App.Application]
 public class MainApplication : global::Android.App.Application
